@@ -1,16 +1,24 @@
-﻿{
-  "description": "FitCoach 小程序",
-  "packOptions": { "ignore": [] },
+{
   "setting": {
-    "urlCheck": false,
     "es6": true,
-    "enhance": true,
     "postcss": true,
-    "minified": true
+    "minified": true,
+    "uglifyFileName": false,
+    "enhance": true,
+    "packNpmRelationList": [],
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    },
+    "useCompilerPlugins": false
   },
   "compileType": "miniprogram",
-  "libVersion": "3.6.6",
-  "appid": "touristappid",
-  "projectname": "fitcoach-miniapp",
-  "miniprogramRoot": "./"
+  "simulatorPluginLibVersion": {},
+  "packOptions": {
+    "ignore": [],
+    "include": []
+  },
+  "appid": "wxa6871d389b39f1de",
+  "editorSetting": {}
 }
