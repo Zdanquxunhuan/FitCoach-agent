@@ -1,4 +1,4 @@
-"""FitCoach analysis service (M2 skeleton).
+"""FitCoach analysis service.
 
 POST /api/v1/analyses   multipart video + action -> JSON report
 GET  /healthz
@@ -21,15 +21,19 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
+from . import report as report_builder
+
 MODEL = os.environ.get(
     "FITCOACH_MODEL",
     r"F:\myproject\FitCoach-agent\.spike\models\pose_landmarker_lite.task",
 )
-ENGINE = "0.1.0"
+ENGINE = "0.2.0"
 REFERENCE_ROM = 140.0
 
 L_SHOULDER, L_ELBOW, L_WRIST = 11, 13, 15
 R_SHOULDER, R_ELBOW, R_WRIST = 12, 14, 16
+L_HIP, R_HIP = 23, 24
+NOSE = 0
 
 app = FastAPI(title="FitCoach analysis", version=ENGINE)
 
@@ -115,11 +119,25 @@ def analyze(path: str, action: str) -> dict[str, Any]:
         lms = res.pose_landmarks[0]
         pts = [(p.x * width, p.y * height) for p in lms]
         vis = [p.visibility for p in lms]
+
+        shoulder_mid = ((pts[L_SHOULDER][0] + pts[R_SHOULDER][0]) / 2,
+                        (pts[L_SHOULDER][1] + pts[R_SHOULDER][1]) / 2)
+        hip_mid = ((pts[L_HIP][0] + pts[R_HIP][0]) / 2, (pts[L_HIP][1] + pts[R_HIP][1]) / 2)
+
+        torso = float(np.degrees(np.arctan2(abs(shoulder_mid[0] - hip_mid[0]),
+                                            max(1e-6, abs(shoulder_mid[1] - hip_mid[1])))))
+        neck = angle_at(hip_mid, pts[NOSE], shoulder_mid)
+        head_angle = 0.0 if neck is None else 180 - neck
+
         rows.append(
             {
                 "t": round((index - 1) / fps, 3),
                 "flex_l": 180 - (angle_at(pts[L_SHOULDER], pts[L_ELBOW], pts[L_WRIST]) or 180),
                 "flex_r": 180 - (angle_at(pts[R_SHOULDER], pts[R_ELBOW], pts[R_WRIST]) or 180),
+                "shf_l": 180 - (angle_at(pts[L_HIP], pts[L_SHOULDER], pts[L_ELBOW]) or 180),
+                "shf_r": 180 - (angle_at(pts[R_HIP], pts[R_SHOULDER], pts[R_ELBOW]) or 180),
+                "torso": torso,
+                "head": head_angle,
                 "vis_l": min(vis[L_SHOULDER], vis[L_ELBOW], vis[L_WRIST]),
                 "vis_r": min(vis[R_SHOULDER], vis[R_ELBOW], vis[R_WRIST]),
             }
@@ -133,15 +151,16 @@ def analyze(path: str, action: str) -> dict[str, Any]:
     vis_l = float(np.mean([r["vis_l"] for r in rows]))
     vis_r = float(np.mean([r["vis_r"] for r in rows]))
     side = "left" if vis_l >= vis_r else "right"
+    side_key = "l" if side == "left" else "r"
     side_vis = max(vis_l, vis_r)
     hidden_vis = min(vis_l, vis_r)
 
     times = np.array([r["t"] for r in rows])
-    flex = np.array([r["flex_" + ("l" if side == "left" else "r")] for r in rows])
+    flex = np.array([r["flex_" + side_key] for r in rows])
     flex_s = smooth(flex, 5)
     pts = turning_points(flex_s)
 
-    reps = []
+    reps: list[dict[str, Any]] = []
     for (i0, k0), (i1, k1) in zip(pts, pts[1:]):
         if k0 == "min" and k1 == "max":
             reps.append(
@@ -149,12 +168,16 @@ def analyze(path: str, action: str) -> dict[str, Any]:
                     "bottom": round(parabola_peak(-flex_s, i0) * -1, 1),
                     "top": round(parabola_peak(flex_s, i1), 1),
                     "up_s": round(float(times[i1] - times[i0]), 2),
+                    "t_top": round(float(times[i1]), 2),
+                    "i0": int(i0),
+                    "i1": int(i1),
                 }
             )
         elif k0 == "max" and k1 == "min" and reps:
             reps[-1]["down_s"] = round(float(times[i1] - times[i0]), 2)
+            reps[-1]["t_bottom_next"] = round(float(times[i1]), 2)
 
-    # A "rep" whose top is not above its bottom means the angle series is
+    # A rep whose top is not above its bottom means the angle series is
     # inverted or the pose was unreliable; never report it as a repetition.
     reps = [r for r in reps if r["top"] > r["bottom"] + 10]
 
@@ -173,17 +196,40 @@ def analyze(path: str, action: str) -> dict[str, Any]:
     downs = [r["down_s"] for r in reps if r.get("down_s")]
     tempo = round(float(np.mean(downs) / np.mean(ups)), 2) if downs and ups else None
 
-    headline = _headline(bottom, top, coverage, len(reps))
+    torso_range = float(max((r["torso"] for r in rows), default=0) - min((r["torso"] for r in rows), default=0))
+    head_angle = float(np.mean([r["head"] for r in rows])) if rows else 0.0
+    shoulder_swing = 0.0
+    if reps:
+        swings = []
+        for r in reps:
+            seg = [x["shf_" + side_key] for x in rows[r["i0"]: r["i1"] + 1]]
+            if seg:
+                swings.append(max(seg) - min(seg))
+        shoulder_swing = float(np.mean(swings)) if swings else 0.0
+
+    duration = round(len(rows) / fps, 2)
+    metrics = {
+        "action": action,
+        "duration_s": duration,
+        "rep_count": len(reps),
+        "avg_rep_s": round(float(np.mean([u + (d or 0) for u, d in zip(ups, [r.get("down_s") for r in reps] or [0])])), 2) if reps else None,
+        "bottom_flex": round(bottom, 1) if bottom is not None else None,
+        "top_flex": round(top, 1) if top is not None else None,
+        "coverage": coverage,
+        "tempo": tempo,
+        "torso_range": round(torso_range, 1),
+        "shoulder_swing": round(shoulder_swing, 1),
+        "head_angle": round(head_angle, 1),
+        "caveats": caveats,
+        "reps": reps,
+    }
+
+    coach = report_builder.build(metrics)
 
     return {
         "analysis_id": uuid.uuid4().hex,
-        "action": action,
         "engine": {"version": ENGINE, "model": os.path.basename(MODEL)},
-        "video": {
-            "duration_s": round(len(rows) / fps, 2),
-            "fps": round(fps, 2),
-            "size": [width, height],
-        },
+        "video": {"duration_s": duration, "fps": round(fps, 2), "size": [width, height]},
         "quality": {
             "side": side,
             "visibility": round(side_vis, 2),
@@ -191,33 +237,20 @@ def analyze(path: str, action: str) -> dict[str, Any]:
             "caveats": caveats,
         },
         "rep_count": len(reps),
-        "reps": reps,
+        "reps": [{k: v for k, v in r.items() if k not in ("i0", "i1")} for r in reps],
         "metrics": {
-            "bottom_flex": bottom,
-            "top_flex": top,
+            "bottom_flex": metrics["bottom_flex"],
+            "top_flex": metrics["top_flex"],
             "coverage": coverage,
             "tempo": tempo,
+            "torso_range": metrics["torso_range"],
+            "shoulder_swing": metrics["shoulder_swing"],
+            "head_angle": metrics["head_angle"],
             "reference": {"bottom_max": 15, "top_min": 130, "rom": REFERENCE_ROM},
         },
-        "headline": headline,
-        "timing_ms": {
-            "pose": round(pose_ms),
-            "total": round((time.perf_counter() - t_start) * 1000),
-        },
+        "report": coach,
+        "timing_ms": {"pose": round(pose_ms), "total": round((time.perf_counter() - t_start) * 1000)},
     }
-
-
-def _headline(bottom, top, coverage, reps) -> str:
-    if not reps:
-        return "这段没有切出完整的重复，建议拍 2 次以上完整动作再试。"
-    parts = [f"切出 {reps} 次完整重复"]
-    if bottom is not None:
-        parts.append(f"底部 {bottom:.0f}°（参考 15° 以内）")
-    if top is not None:
-        parts.append(f"顶端 {top:.0f}°（参考 130° 以上）")
-    if coverage is not None:
-        parts.append(f"行程覆盖约 {round(coverage * 100)}%")
-    return "，".join(parts) + "。参考值尚未经专业审核，结论为建议性质。"
 
 
 @app.get("/healthz")
@@ -234,8 +267,8 @@ async def create_analysis(file: UploadFile = File(...), action: str = Form("curl
         with open(tmp_path, "wb") as fh:
             shutil.copyfileobj(file.file, fh)
         size = os.path.getsize(tmp_path)
-        report = analyze(tmp_path, action)
-        report["video"]["bytes"] = size
-        return report
+        result = analyze(tmp_path, action)
+        result["video"]["bytes"] = size
+        return result
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)

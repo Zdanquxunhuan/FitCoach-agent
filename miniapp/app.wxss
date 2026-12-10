@@ -107,3 +107,86 @@ page {
   line-height: 1.6;
   margin-top: 12rpx;
 }
+/* 报告页 */
+.hero {
+  background: #101418;
+  color: #f4f6f8;
+  border-radius: 24rpx;
+  padding: 36rpx 32rpx;
+  margin-bottom: 24rpx;
+}
+.eyebrow {
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+  text-transform: uppercase;
+  color: #8b96a3;
+}
+.hero-title {
+  font-size: 44rpx;
+  font-weight: 680;
+  margin: 10rpx 0 20rpx;
+  letter-spacing: -1rpx;
+}
+.tags { display: flex; flex-wrap: wrap; gap: 12rpx; margin-bottom: 20rpx; }
+.tag {
+  font-size: 22rpx;
+  padding: 8rpx 16rpx;
+  border-radius: 999rpx;
+  background: rgba(255,255,255,.08);
+  color: #d5dbe2;
+}
+.tag.strong { background: #c8ff4d; color: #101418; font-weight: 600; }
+.muscles { font-size: 24rpx; color: #8b96a3; }
+
+.section-title {
+  font-size: 30rpx;
+  font-weight: 650;
+  margin-bottom: 20rpx;
+}
+.body { font-size: 28rpx; line-height: 1.7; color: #2a2f36; }
+.note { font-size: 24rpx; color: #8a929b; line-height: 1.65; }
+
+.check { padding: 18rpx 0; border-bottom: 1rpx solid #eef0f3; }
+.check:last-child { border-bottom: none; }
+.check-head { display: flex; justify-content: space-between; align-items: center; }
+.check-label { font-size: 28rpx; }
+.check-detail { font-size: 24rpx; color: #6b737c; margin-top: 6rpx; line-height: 1.6; }
+.grade { font-size: 22rpx; padding: 4rpx 14rpx; border-radius: 8rpx; }
+.g-良好 { background: #e6f6ec; color: #14804a; }
+.g-较好 { background: #edf3fb; color: #1f5fbf; }
+.g-待改善 { background: #fdeceb; color: #c4342a; }
+.g-轻微问题 { background: #fff5e6; color: #b26b00; }
+.g-待确认 { background: #f1f2f4; color: #7a828c; }
+
+.tl { display: flex; gap: 20rpx; padding: 14rpx 0; }
+.tl-t { font-family: "SF Mono", Menlo, monospace; font-size: 24rpx; color: #1f6feb; width: 100rpx; flex: none; }
+.tl-body { display: flex; flex-direction: column; }
+.tl-stage { font-size: 26rpx; }
+.tl-note { font-size: 24rpx; color: #6b737c; margin-top: 4rpx; }
+
+.issue { padding: 24rpx 0; border-bottom: 1rpx solid #eef0f3; }
+.issue:last-child { border-bottom: none; }
+.issue-head { display: flex; align-items: baseline; gap: 12rpx; }
+.issue-n { font-family: "SF Mono", Menlo, monospace; font-size: 22rpx; color: #9aa2ab; }
+.issue-title { font-size: 30rpx; font-weight: 620; flex: 1; }
+.issue-pri { font-size: 20rpx; padding: 4rpx 12rpx; border-radius: 6rpx; background: #f1f2f4; color: #7a828c; }
+.issue-pri.pri-high { background: #fdeceb; color: #c4342a; }
+.issue-body { font-size: 26rpx; color: #4a525b; line-height: 1.7; margin: 10rpx 0; }
+.issue-advice { font-size: 26rpx; color: #1f5fbf; line-height: 1.7; }
+
+.good { font-size: 26rpx; color: #3a4149; line-height: 1.9; }
+
+.tempo { display: flex; gap: 16rpx; margin-bottom: 16rpx; }
+.tempo-item {
+  flex: 1;
+  background: #f7f8fa;
+  border-radius: 14rpx;
+  padding: 20rpx 0;
+  text-align: center;
+}
+.tempo-k { display: block; font-size: 22rpx; color: #7a828c; }
+.tempo-v { display: block; font-size: 30rpx; font-weight: 620; margin-top: 8rpx; }
+
+.card.final { background: #101418; border-color: #101418; }
+.final-title { font-size: 22rpx; letter-spacing: 2rpx; color: #8b96a3; margin-bottom: 12rpx; }
+.final-body { font-size: 30rpx; line-height: 1.65; color: #f4f6f8; }
