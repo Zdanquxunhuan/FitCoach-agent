@@ -54,38 +54,52 @@
     #fitcoach .fc-page { min-width: 0; }
     #fitcoach .fc-nav { row-gap: 10px; }
     #fitcoach .fc-nav [aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
-    #fitcoach .local-picker { padding: 22px; background: #f2fbf7; border: 1px solid var(--line); border-radius: 11px; }
-    #fitcoach .local-picker h2 { font-size: 17px; }
-    #fitcoach .local-picker p { margin: 5px 0 14px; color: var(--sub); }
     #fitcoach input[type="file"] { max-width: 100%; font: inherit; }
     #fitcoach input::file-selector-button { padding: 10px 15px; margin-right: 10px; border: 0; border-radius: 7px; background: var(--action); color: #254e41; font: inherit; font-weight: 650; cursor: pointer; }
     #fitcoach .local-media { display: block; width: 100%; max-height: 65vh; border-radius: 8px; background: #e7f0ec; }
-    #fitcoach .local-info { margin: 10px 0; color: var(--sub); overflow-wrap: anywhere; }
     #fitcoach .local-error { color: #84492b; }
-    #fitcoach .example-card { display: block; width: 100%; text-align: left; padding: 0; border-radius: 11px; overflow: hidden; border: 1px solid var(--line); background: var(--paper); }
-    #fitcoach .example-card img { display: block; width: 100%; }
-    #fitcoach .example-card span { display: block; padding: 11px 14px; }
     @media(max-width: 640px) {
       #fitcoach .fc-grid { grid-template-columns: 1fr; }
-      #fitcoach .local-picker { padding: 16px; }
     }
+
+    #fitcoach .shelf, #fitcoach .edit-section { border-top:1px solid var(--line); }
+    #fitcoach .edit-section { padding:20px clamp(16px,3.6%,34px); background:#f7fcf9; }
+    #fitcoach .edit-section h2, #fitcoach .shelf h2 { font-size:20px; }
+    #fitcoach .controls, #fitcoach .clip-list { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:12px 0; }
+    #fitcoach .entry { display:grid; gap:5px; font-weight:600; margin:10px 0; }
+    #fitcoach .entry.inline { margin:0; }
+    #fitcoach select, #fitcoach textarea { border:1px solid var(--line); border-radius:7px; padding:8px; background:var(--paper); font:inherit; color:var(--ink); min-width:0; max-width:100%; }
+    #fitcoach textarea { width:100%; resize:vertical; }
+    #fitcoach :disabled { cursor:default; opacity:.55; }
+    #fitcoach .clip-list { align-items:stretch; }
+    #fitcoach .clip-list button { max-width:100%; text-align:left; overflow-wrap:anywhere; }
+    #fitcoach .clip-list small, #fitcoach .fc-record small { display:block; font-weight:400; }
+    #fitcoach .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    #fitcoach .pair video { width:100%; aspect-ratio:16/10; object-fit:contain; border-radius:9px; background:#e5eeea; }
+    #fitcoach .examples-title, #fitcoach #comparison { margin-top:22px; }
+    #fitcoach #comparison { border-top:1px solid var(--line); padding-top:16px; }
+    #fitcoach .fc-title,#fitcoach .fc-record { overflow-wrap:anywhere; }
+    #fitcoach .entry.inline { max-width:100%; }
+    @media(max-width:550px) { #fitcoach .pair { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
 <main id="fitcoach">
   <header class="fc-nav">
     <span class="fc-brand" lang="en"><b aria-hidden="true"></b>FitCoach</span>
-    <button type="button" data-page="history">示例报告</button>
-    <button type="button" class="fc-create" data-page="new">训练视频</button>
+    <button type="button" data-page="history">复盘记录</button>
+    <button type="button" class="fc-create" id="new-review">＋ 新建复盘</button>
   </header>
-  <section class="fc-page" data-view="report" hidden>
-    <div class="fc-kicker">训练复盘 · 示例报告</div>
+  <section class="fc-page" data-view="report">
+    <div class="fc-kicker" id="report-kind">训练复盘 · 示例报告</div>
     <h1 class="fc-title" data-field="title">坐姿哑铃弯举</h1>
     <p class="fc-lead" data-field="meta">侧面拍摄 · 本组目标：保持下放节奏</p>
     <div class="fc-grid">
       <div class="fc-evidence">
-        <div class="fc-monitor">
-          <div class="fc-topline"><span>动作回放 · 示意画面</span><span data-field="current">第 6 次</span></div>
+        <div class="controls" id="mode-tabs" hidden><button id="footage-tab" class="fc-rep">我的视频</button><button id="demo-tab" class="fc-rep">动作示范</button></div>
+        <div id="footage" hidden><video class="local-media" id="video" controls playsinline preload="metadata"></video><p id="media-error" class="local-error" role="alert"></p></div>
+        <div class="fc-monitor" id="animation">
+          <div class="fc-topline"><span id="animation-label">动作示范 · 动画回放</span><span data-field="current">第 6 次</span></div>
           <canvas width="720" height="373" role="img" aria-label="坐姿哑铃弯举侧面动作示意，亮线标出近侧手臂">肩、肘、腕的运动示意。</canvas>
           <div class="fc-console"><button class="fc-play" type="button" data-field="play">▶ 播放片段</button><span class="fc-num" data-field="times">00:14.2 – 00:16.4</span></div>
         </div>
@@ -103,35 +117,46 @@
     </div>
   </section>
   <section class="fc-page" data-view="history" hidden>
-    <div class="fc-kicker">FitCoach · 示例记录</div><h2 class="fc-title">示例报告</h2>
+    <h2 class="fc-title">复盘记录</h2><div class="fc-list" id="saved-reviews"></div><h3 class="examples-title">示例报告</h3>
     <div class="fc-list">
       <button type="button" class="fc-record" data-open="curl"><span><b>坐姿哑铃弯举</b><small>下放节奏 · 第 6 次值得回看</small></span><span aria-hidden="true">→</span></button>
       <button type="button" class="fc-record" data-open="press"><span><b>坐姿哑铃推举</b><small>顶端位置 · 部分可评</small></span><span aria-hidden="true">→</span></button>
     </div>
   </section>
 
-  <section class="fc-page" data-view="new">
-    <h1 class="fc-title">训练视频回放</h1>
-    <p class="fc-lead">选择刚拍下的一组动作，拖动进度条，回看想确认的那一次。</p>
-    <div class="fc-grid">
-      <div>
-        <div class="local-picker">
-          <h2><label for="local-file">打开本机视频</label></h2>
-          <p>文件仅在当前浏览器播放。</p>
-          <input id="local-file" type="file" accept="video/*">
-        </div>
-        <p class="local-info" id="media-info" role="status"></p>
-        <p class="local-error" id="media-error" role="alert" hidden></p>
-        <video class="local-media" id="video" controls playsinline preload="metadata" aria-label="本机训练视频" hidden></video>
-      </div>
-      <div>
-        <p class="fc-focus">体验示例报告</p>
-        <button class="example-card" type="button" data-open="curl">
-          <img id="sample-cover" alt="" width="720" height="373" style="height:auto">
-          <span><b>坐姿哑铃弯举</b> · 对照两次下放的节奏 →</span>
-        </button>
-      </div>
+  <section id="editor" class="edit-section" hidden>
+    <h2>记录这组动作</h2>
+    <p class="fc-data">在自己的视频里暂停到下放起点和终点，分别标记。记录两段后即可比较节奏。</p>
+    <div class="controls">
+      <button class="fc-rep" id="mark-start">标记起点</button>
+      <button class="fc-rep" id="mark-end" disabled>标记终点</button>
+      <span id="mark-status" role="status"></span>
     </div>
+    <div id="markers" class="controls"></div>
+    <label class="entry">你在回放中能看清什么？
+      <select id="visibility"><option value="">尚未确认</option><option value="clear">近侧手臂和哑铃全程入画</option><option value="blocked">另一侧手臂被挡住</option><option value="cropped">哑铃在动作端点出画</option></select>
+    </label>
+    <label class="entry">我的复盘笔记<textarea id="note" rows="2" maxlength="4000" placeholder="例如：下组保持同一机位，比较最后两次下放。"></textarea></label>
+    <button class="fc-play" id="save-review">保存复盘</button>
+  </section>
+  <section class="fc-page shelf" id="shelf">
+    <div class="shelf-heading"><div><h2>我的训练视频</h2><p class="fc-data">每个视频对应一组训练。可分次添加，视频和复盘保存在此浏览器。</p></div></div>
+    <div class="controls">
+      <label class="entry inline">本批视频的动作<select id="exercise-type"><option value="curl">坐姿哑铃弯举</option><option value="press">坐姿哑铃推举</option><option value="other">其他动作</option></select></label>
+      <label class="entry inline">添加视频<input id="local-file" type="file" accept="video/*" multiple disabled></label>
+    </div>
+    <p id="storage-message" role="status" class="fc-data"></p>
+    <div id="clip-list" class="clip-list"></div>
+    <section id="comparison" hidden>
+      <h3>两组对比</h3>
+      <p class="fc-data">播放器可单独拖动，也可从各自首个标记同时播放。</p>
+      <div class="pair">
+        <div><label class="entry">视频 A<select id="pick-a"></select></label><video id="video-a" controls muted playsinline preload="metadata"></video></div>
+        <div><label class="entry">视频 B<select id="pick-b"></select></label><video id="video-b" controls muted playsinline preload="metadata"></video></div>
+      </div>
+      <div class="controls"><button id="play-pair" class="fc-play">从标记处同时播放</button><button id="pause-pair" class="fc-rep">同时暂停</button></div>
+      <p id="pair-message" class="fc-data" role="status"></p>
+    </section>
   </section>
 </main>
 <script>
@@ -182,20 +207,21 @@
       for(const x of [-14,10]){ctx.fillStyle='#1c2922';ctx.fillRect(x,-10,6,21);ctx.fillStyle='#879881';ctx.fillRect(x,-10,2,21)}ctx.restore();
       stroke([sh,elbow,hand],'#2a7260',4);stroke([sh,elbow,hand],'#58caab',2);for(const [x,y] of [sh,elbow,hand]){oval(x,y,4,4,0,'#203629');oval(x,y,2.5,2.5,0,'#c6f8e5')}
       ctx.restore();
-      const gx=329,gy=72;ctx.fillStyle='#50695c';ctx.font='12px sans-serif';ctx.fillText('当前重复',gx,gy);
-      ctx.fillStyle='#355548';ctx.font='bold 43px monospace';ctx.fillText(selected?'06':'02',gx-2,gy+43);
+      const gx=329,gy=72;ctx.fillStyle='#50695c';ctx.font='12px sans-serif';ctx.fillText(active ? '动作示范' : '当前重复',gx,gy);
+      ctx.fillStyle='#355548';ctx.font='bold 43px monospace';ctx.fillText(active ? (lifting ? '↑' : '↓') : (selected?'06':'02'),gx-2,gy+43);
       ctx.fillStyle='#496254';ctx.font='13px sans-serif';ctx.fillText(press?(lifting?'推起阶段':'回落阶段'):(lifting?'弯举阶段':'下放阶段'),gx,gy+69);
       const progress=(t-start)/(end-start);ctx.fillStyle='#d7e5da';ctx.fillRect(0,245,480,4);ctx.fillStyle='#538877';ctx.fillRect(0,245,480*progress,4);
     }
     function stop(){cancelAnimationFrame(frame);playing=false;field('play').textContent='▶ 播放片段'}
     function choose(i){
       stop();selected=i;elapsed=0;const [a,b,c]=cases[exercise].segs[i];
-      field('times').textContent=clock(a)+' – '+clock(c);field('current').textContent=i?'第 6 次':'第 2 次';
+      field('times').textContent=active ? '单次动作示意' : clock(a)+' – '+clock(c);field('current').textContent=active ? cases[exercise].title : (i?'第 6 次':'第 2 次');
       reps.forEach(btn=>btn.setAttribute('aria-pressed',String(Number(btn.dataset.rep)===i)));paint(b);
     }
     function show(view){
       stop();
-      document.getElementById('video').pause();
+      root.querySelectorAll('video').forEach(player => player.pause());
+      byId('editor').hidden = view !== 'report' || !active;
       root.querySelectorAll('[data-view]').forEach(panel => panel.hidden = panel.dataset.view !== view);
       root.querySelectorAll('[data-page]').forEach(button => {
         if (button.dataset.page === view) button.setAttribute('aria-current', 'page');
@@ -203,8 +229,11 @@
       });
     }
     function report(id) {
+      active = null;
+      clearPlayer(byId('video'));
+      byId('report-kind').textContent = '训练复盘 · 示例报告';
       exercise=id;const data=cases[id];['title','meta','finding','cue','scope','detail'].forEach(k=>field(k).textContent=data[k]);canvas.setAttribute('aria-label',data.title+'动作示意，亮线标出近侧手臂');
-      root.querySelector('details').open=false;show('report');choose(1);
+      root.querySelector('details').open=false;show('report');setMode('demo');choose(1);
     }
     root.querySelectorAll('[data-page]').forEach(button => {
       button.addEventListener('click', () => show(button.dataset.page));
@@ -217,42 +246,366 @@
       function tick(now){elapsed=Math.min(b-a,before+(now-begin)/1000);paint(a+elapsed);if(elapsed>=b-a){stop();elapsed=0;field('play').textContent='▶ 重新播放'}else frame=requestAnimationFrame(tick)}
       frame=requestAnimationFrame(tick);
     });
-    // The cover is drawn from the synthetic curl case. Local footage uses native video playback.
-    paint(cases.curl.segs[selected][1]);
-    document.getElementById('sample-cover').src = canvas.toDataURL('image/png');
-    show('new');
+    const byId = id => document.getElementById(id);
+    const input = byId('local-file');
+    const video = byId('video');
+    const entries = new Map();
+    const temporaryFiles = new Map();
+    const mediaSlots = new WeakMap();
+    const camera = {
+      clear: '你确认近侧手臂和哑铃全程入画。',
+      blocked: '你确认另一侧手臂有遮挡。可检查近侧的节奏，无法据此比较左右侧。',
+      cropped: '你确认哑铃在端点出画。该段只能观察入画部分，无法确认完整幅度。'
+    };
+    let active = null;
+    let database;
+    let pendingStart = null;
+    let mode = 'demo';
+    let pairVersion = 0;
+    let pairPlay = 0;
+    let importInProgress = false;
 
-    const input = document.getElementById('local-file');
-    const video = document.getElementById('video');
-    const info = document.getElementById('media-info');
-    const error = document.getElementById('media-error');
-    let currentUrl = '';
-
-    input.addEventListener('change', () => {
-      const file = input.files[0];
-      if (!file) return;
+    function makeButton(label, action, className = 'fc-rep') {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = className;
+      button.textContent = label;
+      button.addEventListener('click', action);
+      return button;
+    }
+    function timeLabel(value) {
+      const tenths = Math.round(value * 10);
+      return Math.floor(tenths / 600) + ':' + ((tenths % 600) / 10).toFixed(1).padStart(4, '0');
+    }
+    function storageMessage(message) { byId('storage-message').textContent = message; }
+    function openStore() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open('fitcoach-local-review', 1);
+        request.onupgradeneeded = () => {
+          request.result.createObjectStore('reviews', {keyPath:'id'});
+          request.result.createObjectStore('videos');
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+    function readStore(store, key) {
+      return new Promise((resolve, reject) => {
+        const items = database.transaction(store).objectStore(store);
+        const request = key === undefined ? items.getAll() : items.get(key);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+    function writeReview(entry, file) {
+      return new Promise((resolve, reject) => {
+        const tx = database.transaction(file ? ['videos','reviews'] : ['reviews'], 'readwrite');
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+        tx.objectStore('reviews').put(entry);
+        if (file) tx.objectStore('videos').put(file, entry.id);
+      });
+    }
+    async function persist(entry) {
+      const file = temporaryFiles.get(entry.id);
+      if (!database) return false;
+      try {
+        await writeReview(entry, file);
+        if (file) temporaryFiles.delete(entry.id);
+        return true;
+      } catch {
+        storageMessage('本次改动仅保留在当前页面。请检查浏览器存储空间后再次保存。');
+        return false;
+      }
+    }
+    function clearPlayer(player) {
+      const slot = mediaSlots.get(player);
+      mediaSlots.delete(player);
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+      if (slot?.url) URL.revokeObjectURL(slot.url);
+    }
+    async function loadPlayer(player, id) {
+      if (mediaSlots.get(player)?.id === id && player.getAttribute('src')) return;
+      clearPlayer(player);
+      const slot = {id, url:null};
+      mediaSlots.set(player, slot);
+      try {
+        const file = temporaryFiles.get(id) || await readStore('videos', id);
+        if (mediaSlots.get(player) !== slot) return;
+        if (!file) throw new Error('Missing video');
+        slot.url = URL.createObjectURL(file);
+        player.src = slot.url;
+      } catch {
+        if (mediaSlots.get(player) === slot) player.dispatchEvent(new Event('error'));
+      }
+    }
+    function setMode(next) {
+      mode = next;
+      const demo = next === 'demo';
       video.pause();
-      if (currentUrl) URL.revokeObjectURL(currentUrl);
-      currentUrl = URL.createObjectURL(file);
-      error.hidden = true;
-      video.hidden = false;
-      info.textContent = file.name;
-      video.src = currentUrl;
-    });
-
-    video.addEventListener('loadedmetadata', () => {
-      if (video.currentSrc !== currentUrl || !input.files[0]) return;
-      const dimensions = video.videoWidth + ' × ' + video.videoHeight;
-      info.textContent = input.files[0].name + ' · ' + dimensions;
-    });
-
+      stop();
+      byId('footage').hidden = demo;
+      byId('animation').hidden = !demo;
+      byId('mode-tabs').hidden = !active;
+      byId('demo-tab').hidden = active?.action === 'other';
+      byId('demo-tab').setAttribute('aria-pressed', String(demo));
+      byId('footage-tab').setAttribute('aria-pressed', String(!demo));
+      root.querySelector('.fc-choose').hidden = Boolean(active);
+      if (active && demo) choose(0);
+      updateMarkButtons();
+    }
+    function updateMarkButtons() {
+      const ready = active && mode === 'footage' && mediaSlots.get(video)?.id === active.id && video.readyState >= 1 && !video.error;
+      byId('mark-start').disabled = !ready;
+      byId('mark-end').disabled = !ready || pendingStart === null;
+    }
+    byId('footage-tab').onclick = () => setMode('footage');
+    byId('demo-tab').onclick = () => setMode('demo');
+    video.addEventListener('loadedmetadata', updateMarkButtons);
     video.addEventListener('error', () => {
-      if (video.src !== currentUrl || !video.error) return;
-      video.hidden = true;
-      error.textContent = '浏览器无法播放这个文件。请重新选择视频，或尝试 H.264 编码的 MP4。';
-      error.hidden = false;
+      if (!active) return;
+      byId('media-error').textContent = '此视频暂时无法播放，请检查文件或尝试 H.264 编码的 MP4。';
+      updateMarkButtons();
     });
-
+    function seekTo(time) {
+      setMode('footage');
+      if (video.readyState >= 1) video.currentTime = time;
+    }
+    function measurements(clips) {
+      return clips.slice().sort((a,b) => a.start-b.start).map(clip => ({
+        ...clip, duration: Math.round((clip.end-clip.start)*10)/10
+      }));
+    }
+    function renderFindings() {
+      if (!active) return;
+      const marks = measurements(active.marks);
+      const first = marks[0], last = marks.at(-1);
+      let observation = '选一段你想回看的下放动作。';
+      let cue = '下一组用相同机位拍摄，让下放的起点和终点都留在画面里。';
+      if (marks.length === 1) {
+        observation = '标记的下放用时 ' + first.duration.toFixed(1) + ' 秒。';
+        cue = '下一组也标出一次完整下放，用两段原片比较节奏。';
+      }
+      if (marks.length > 1) {
+        const delta = Math.round((last.duration-first.duration)*10)/10;
+        observation = delta === 0 ? '首末两段标记的下放用时相同。' :
+          '最后一段下放比第一段' + (delta < 0 ? '快 ' : '慢 ') + Math.abs(delta).toFixed(1) + ' 秒。';
+        cue = delta === 0 ? '下一组沿用这个节奏，再标记首末两段，看看能否保持一致。' :
+          '如果目标是保持节奏，先回看第一段，再尝试用相同速度完成最后一次下放。';
+      }
+      if (active.visibility === 'cropped') {
+        observation = '动作端点出画，优先确认完整动作。';
+        cue = '下一组把机位放远，先试做一次，让起点和终点都入画，再比较下放节奏。';
+      }
+      field('finding').textContent = observation;
+      field('cue').textContent = cue;
+      field('scope').textContent = camera[active.visibility] || '尚未确认可见范围。请在下方回看原片并记录遮挡情况。';
+      const detail = field('detail');
+      detail.replaceChildren(document.createTextNode(marks.length ?
+        '用时取自你在原片标记的起止点，显示到 0.1 秒。点击时间可定位。' :
+        '尚无个人时间标记。当前建议依据拍摄条件和你填写的观察。'));
+      const markers = byId('markers');
+      markers.replaceChildren();
+      marks.forEach((mark,index) => {
+        const label = '第 ' + (index+1) + ' 段 · ' + timeLabel(mark.start) + '–' + timeLabel(mark.end) + ' · ' + mark.duration.toFixed(1) + ' 秒';
+        const row = document.createElement('span');
+        row.className = 'controls';
+        row.append(makeButton(label, () => seekTo(mark.start)));
+        detail.append(row);
+        markers.append(makeButton('移除第 ' + (index+1) + ' 段', () => {
+          active.marks = active.marks.filter(m => m.start !== mark.start);
+          edited();
+        }));
+      });
+    }
+    function edited() {
+      active.savedAt = null;
+      renderFindings();
+      renderLists();
+      void persist(active);
+    }
+    byId('mark-start').onclick = () => {
+      pendingStart = video.currentTime;
+      byId('mark-status').textContent = '起点 ' + timeLabel(pendingStart) + '，请定位到下放终点。';
+      updateMarkButtons();
+    };
+    byId('mark-end').onclick = () => {
+      if (pendingStart === null) return;
+      const end = video.currentTime;
+      if (end-pendingStart < 0.1 || active.marks.some(m => pendingStart < m.end && end > m.start)) {
+        byId('mark-status').textContent = '终点应晚于起点至少 0.1 秒，且与已有片段分开。';
+        return;
+      }
+      active.marks.push({start:pendingStart,end});
+      pendingStart = null;
+      byId('mark-status').textContent = '已记录这段下放，可继续标记下一段。';
+      updateMarkButtons();
+      edited();
+    };
+    byId('visibility').onchange = event => { active.visibility = event.target.value; edited(); };
+    byId('note').oninput = event => {
+      active.note = event.target.value;
+      if (active.savedAt !== null) {
+        active.savedAt = null;
+        renderLists();
+      }
+    };
+    byId('note').onchange = () => { if (active) void persist(active); };
+    byId('save-review').onclick = async () => {
+      const entry = active;
+      entry.savedAt = Date.now();
+      const durable = await persist(entry);
+      renderLists();
+      if (entry === active) byId('mark-status').textContent = durable ? '复盘已保存，可从「复盘记录」打开。' : '复盘仅在当前页面可用。';
+    };
+    function openEntry(entry) {
+      active = entry;
+      exercise = entry.action;
+      pendingStart = null;
+      byId('report-kind').textContent = '我的训练 · 自主复盘';
+      field('title').textContent = cases[exercise]?.title || '其他动作';
+      field('meta').textContent = entry.name;
+      byId('mark-status').textContent = '';
+      byId('media-error').textContent = '';
+      byId('visibility').value = entry.visibility;
+      byId('note').value = entry.note;
+      root.querySelector('details').open = false;
+      show('report');
+      void loadPlayer(video, entry.id);
+      setMode('footage');
+      if (cases[exercise]) canvas.setAttribute('aria-label',cases[exercise].title+'的动作示范动画');
+      renderFindings();
+      renderLists();
+      root.scrollIntoView({block:'start'});
+    }
+    function renderLists() {
+      const list = byId('clip-list'), history = byId('saved-reviews');
+      list.replaceChildren();
+      history.replaceChildren();
+      const rows = Array.from(entries.values()).sort((a,b) => a.created-b.created);
+      rows.forEach((entry,index) => {
+        const title = '第 ' + (index+1) + ' 组 · ' + entry.name;
+        const card = makeButton(title, () => openEntry(entry));
+        card.setAttribute('aria-pressed', String(active?.id === entry.id));
+        const status = document.createElement('small');
+        status.textContent = (cases[entry.action]?.title || '其他动作') + ' · ' + (entry.savedAt ? '已复盘' : '草稿');
+        card.append(status);
+        list.append(card);
+      });
+      rows.filter(r=>r.savedAt).sort((a,b)=>b.savedAt-a.savedAt).forEach(entry => {
+        const label = entry.name + ' · ' + new Date(entry.savedAt).toLocaleString('zh-CN');
+        history.append(makeButton(label, () => openEntry(entry), 'fc-record'));
+      });
+      if (!list.childElementCount) list.textContent = '还没有训练视频。';
+      if (!history.childElementCount) history.textContent = '保存个人复盘后，可在这里找回视频、时间标记和笔记。';
+    }
+    input.onchange = async () => {
+      if (importInProgress) return;
+      const files = Array.from(input.files);
+      const action = byId('exercise-type').value;
+      if (!files.length) return;
+      importInProgress = true;
+      input.disabled = true;
+      let first, durable = true;
+      try {
+        for (const file of files) {
+          const entry = {id:Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8,'0')).join(''),created:Date.now(),action,name:file.name,
+            visibility:'',marks:[],note:'',savedAt:null};
+          entries.set(entry.id,entry);
+          temporaryFiles.set(entry.id,file);
+          if (!await persist(entry)) durable = false;
+          first ||= entry;
+        }
+        openEntry(first);
+        updatePairOptions();
+        storageMessage('已添加 ' + files.length + ' 个视频。' + (durable ? '可刷新后继续复盘。' : '当前仅能在此页面使用部分或全部视频。'));
+      } finally {
+        input.value = '';
+        input.disabled = false;
+        importInProgress = false;
+      }
+    };
+    const pickA = byId('pick-a'), pickB = byId('pick-b');
+    const playerA = byId('video-a'), playerB = byId('video-b');
+    function pausePair() { pairPlay++; playerA.pause(); playerB.pause(); }
+    function pairHint() {
+      const a = entries.get(pickA.value), b = entries.get(pickB.value);
+      return (a.action === b.action ? '' : '两组动作不同，建议只对照画面。') + ' 有标记的视频从首段起点播放，其余从片头播放。';
+    }
+    async function loadPair(changed) {
+      const version = ++pairVersion;
+      pausePair();
+      if (pickA.value === pickB.value) {
+        const other = changed === pickA ? pickB : pickA;
+        other.value = Array.from(entries.keys()).find(key => key !== changed.value);
+      }
+      byId('pair-message').textContent = pairHint();
+      byId('play-pair').disabled = true;
+      await Promise.all([loadPlayer(playerA,pickA.value),loadPlayer(playerB,pickB.value)]);
+      if (version === pairVersion) updatePairReady();
+    }
+    function updatePairReady() {
+      byId('play-pair').disabled = [playerA,playerB].some(p => p.readyState < 1 || p.error);
+    }
+    [playerA,playerB].forEach(player => {
+      player.addEventListener('loadedmetadata',updatePairReady);
+      player.addEventListener('error',() => {
+        pausePair();
+        byId('pair-message').textContent = '其中一个视频无法播放，请更换选择或使用浏览器支持的格式。';
+        byId('play-pair').disabled = true;
+      });
+    });
+    function updatePairOptions() {
+      const keys = Array.from(entries.keys());
+      byId('comparison').hidden = keys.length < 2;
+      if (keys.length < 2) return;
+      for (const [side,select] of [pickA,pickB].entries()) {
+        const previous = select.value;
+        select.replaceChildren(...keys.map((key,i) => new Option('第 '+(i+1)+' 组 · '+entries.get(key).name,key)));
+        select.value = entries.has(previous) ? previous : keys[side];
+      }
+      void loadPair(pickA);
+    }
+    pickA.onchange = () => void loadPair(pickA);
+    pickB.onchange = () => void loadPair(pickB);
+    byId('play-pair').onclick = async () => {
+      pausePair();
+      const ticket = pairPlay;
+      video.pause();
+      const seek = (player, select) => {
+        player.currentTime = measurements(entries.get(select.value).marks)[0]?.start || 0;
+      };
+      try {
+        seek(playerA,pickA); seek(playerB,pickB);
+        await Promise.all([playerA.play(),playerB.play()]);
+      } catch {
+        if (ticket === pairPlay) {
+          pausePair();
+          byId('pair-message').textContent = '同时播放未能开始，可分别点击两边的播放键。';
+        }
+      }
+    };
+    byId('pause-pair').onclick = pausePair;
+    byId('new-review').onclick = () => {
+      byId('shelf').scrollIntoView({block:'start'});
+      byId('exercise-type').focus({preventScroll:true});
+    };
+    async function initialize() {
+      report('curl');
+      try {
+        database = await openStore();
+        for (const entry of await readStore('reviews')) entries.set(entry.id,entry);
+      } catch {
+        database = null;
+        storageMessage('此浏览器暂时无法保存到本机。视频和笔记仅在当前页面可用。');
+      }
+      renderLists();
+      updatePairOptions();
+      input.disabled = false;
+    }
+    void initialize();
   })();
   </script>
 </body>
