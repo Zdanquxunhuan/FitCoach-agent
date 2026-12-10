@@ -21,6 +21,7 @@ const ACTION_KEYS = {
   站姿杠铃弯举: "curl_barbell",
   绳索弯举: "curl_cable",
   坐姿划船: "row",
+  高位下拉: "pulldown",
 };
 
 Page({

@@ -63,6 +63,30 @@ def _curl_checks(m: dict[str, Any]) -> list[dict[str, str]]:
     return checks
 
 
+def _pulldown_checks(m: dict[str, Any]) -> list[dict[str, str]]:
+    bottom = m["bottom_flex"] or 90
+    top = m["top_flex"] or 0
+    torso = m["torso_range"]
+    downs = [r.get("down_s") for r in m["reps"] if r.get("down_s")]
+    checks = [
+        _check("拉到位幅度", _grade(top, 110, 90, invert=True),
+               "每次都能拉到上胸附近" if top >= 90 else "没有拉到上胸，行程在半路就回放了"),
+        _check("放到底幅度", _grade(bottom, 20, 35),
+               "手臂能充分放回去" if bottom <= 35 else "手臂没有完全放回去，背阔肌没被拉长"),
+        _check("躯干稳定性", _grade(torso, 12, 22),
+               "躯干基本稳定" if torso <= 22 else f"躯干后仰约 {torso:.0f}°，在用体重下拉"),
+    ]
+    if downs:
+        avg_down = sum(downs) / len(downs)
+        checks.append(_check("离心控制", _grade(avg_down, 1.2, 0.9, invert=True),
+                             "回放节奏可控" if avg_down >= 0.9 else "回放速度偏快，离心阶段偏短"))
+    else:
+        checks.append(_check("离心控制", "待确认", "片尾截断，没有测到完整的回放阶段"))
+    checks.append(_check("肩胛活动", "待确认", "单侧 2D 无法判断是否耸肩"))
+    checks.append(_check("左右对称性", "待确认", "单侧拍摄无法充分判断"))
+    return checks
+
+
 def _row_checks(m: dict[str, Any]) -> list[dict[str, str]]:
     bottom = m["bottom_flex"] or 90
     top = m["top_flex"] or 0
@@ -159,6 +183,36 @@ PROFILES: dict[str, dict[str, Any]] = {
             ),
         },
         "final_noun": "弯举",
+    },
+    "pulldown": {
+        "name": "高位下拉",
+        "en": "Lat Pulldown",
+        "primary": "背阔肌",
+        "secondary": "大圆肌、菱形肌、肱二头肌",
+        "checks": _pulldown_checks,
+        "issue_specs": {
+            "拉到位幅度": (
+                "没有拉到上胸",
+                "横杆停在下巴或更高处就回去了，背阔肌没有完成完整收缩。",
+                "拉到锁骨附近再回放，想着用肘尖向下插口袋。",
+            ),
+            "放到底幅度": (
+                "手臂没有完全放回去",
+                "回放时手臂还没伸直就下拉，背阔肌没被充分拉长。",
+                "让它回到手臂接近伸直、肩胛自然上提的位置再拉。",
+            ),
+            "躯干稳定性": (
+                "躯干后仰借力",
+                "下拉时上身明显后倒，靠着体重把重量拉下来。",
+                "把上身固定在轻微前倾的位置，只让手臂做下拉。",
+            ),
+            "离心控制": (
+                "回放速度偏快",
+                "重量被快速放回，离心阶段没被控制。",
+                "用 2 秒控制回放，让背阔肌全程吃力。",
+            ),
+        },
+        "final_noun": "下拉",
     },
     "row": {
         "name": "坐姿划船",

@@ -240,6 +240,57 @@ function createScene(action) {
     box([0, -0.02, 0], [1.6, 0.04, 0.9], COLORS.floor);
   }
 
+  function bodyPulldown(q) {
+    // 坐姿高位下拉：手从头顶拉到上胸
+    var hip = [0, 0.55, 0];
+    var chest = [0.01, 0.98, 0];
+    var shoulder = [0.01, 1.08, 0];
+    var head = [0.02, 1.34, 0];
+    var lean = -4 * q;
+
+    ellipsoid(hip, [0.17, 0.16, 0.22], COLORS.shorts);
+    ellipsoid([0.01, 0.84, 0], [0.15, 0.26, 0.23], COLORS.shirt);
+    ellipsoid(chest, [0.18, 0.19, 0.28], COLORS.shirt);
+    ellipsoid([0.02, 1.2, 0], [0.08, 0.11, 0.08], COLORS.skin);
+    ellipsoid(head, [0.115, 0.145, 0.105], COLORS.skin);
+    ellipsoid([0.01, 1.42, 0], [0.115, 0.075, 0.105], COLORS.hair);
+
+    var barY = 1.86 - 0.62 * q;
+    var barX = 0.3 - 0.1 * q;
+
+    for (var s = -1; s <= 1; s += 2) {
+      var sh = add(shoulder, [0, 0, 0.22 * s]);
+      var knee = [0.44, 0.55, 0.13 * s];
+      var ankle = [0.46, 0.06, 0.13 * s];
+      var foot = [0.56, 0.04, 0.13 * s];
+
+      limb(hip, knee, 0.13, 0.1, COLORS.shorts);
+      ellipsoid(knee, [0.1, 0.1, 0.095], COLORS.skin);
+      limb(knee, ankle, 0.085, 0.07, COLORS.skin);
+      ellipsoid(foot, [0.1, 0.16, 0.075], COLORS.shoe, [1, 0.3, 0]);
+
+      ellipsoid(sh, [0.12, 0.13, 0.11], COLORS.shirt);
+
+      var grip = [barX, barY, 0.36 * s];
+      var e = solveElbow(sh, grip, 0.33, 0.31, [0.5, -0.2, 0.6 * s]);
+
+      limb(sh, e.elbow, 0.082, 0.074, COLORS.skin);
+      ellipsoid(e.elbow, [0.06, 0.062, 0.058], COLORS.skin);
+      limb(e.elbow, e.grip, 0.062, 0.054, COLORS.skin);
+      ellipsoid(e.grip, [0.05, 0.068, 0.05], COLORS.skin, sub(e.grip, e.elbow));
+
+      if (s > 0) {
+        rod([barX, barY, -0.5], [barX, barY, 0.5], 0.019, COLORS.steel);
+        rod([barX, barY, 0], [barX, 1.98, 0], 0.012, [62, 81, 78]);
+      }
+    }
+
+    // 高位滑轮架
+    box([barX + 0.12, 1.99, 0], [0.16, 0.1, 0.28], COLORS.pad);
+    box([0.92, 1.0, 0], [0.12, 2.0, 0.14], COLORS.steel);
+    box([0.5, 0.02, 0], [1.5, 0.04, 0.9], COLORS.floor);
+  }
+
   function draw(ctx, w, h, state) {
     state = state || {};
     var t = state.t || 0;
@@ -280,6 +331,8 @@ function createScene(action) {
     if (action === "row") {
       machineRow();
       bodyRow(q, state.muscles !== false);
+    } else if (action === "pulldown") {
+      bodyPulldown(q);
     } else {
       bodyCurl(q);
     }

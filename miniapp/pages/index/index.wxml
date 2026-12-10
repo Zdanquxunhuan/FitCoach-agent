@@ -30,6 +30,13 @@
         <text class="opt-sub">背阔肌 · 侧身拍摄</text>
       </view>
     </view>
+    <view class="opt {{action === 'pulldown' ? 'on' : ''}}" data-action="pulldown" bindtap="chooseAction">
+      <view class="ring"></view>
+      <view class="body">
+        <text class="opt-title">高位下拉</text>
+        <text class="opt-sub">背阔肌 · 侧身拍摄</text>
+      </view>
+    </view>
   </view>
 
   <view class="btn" bindtap="pick" disabled="{{busy}}">选择视频</view>

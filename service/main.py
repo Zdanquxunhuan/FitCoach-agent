@@ -284,7 +284,8 @@ def _action_mismatch(action: str, vertical_ratio: float, shoulder_swing: float) 
     body. A side view separates them well enough for a heads-up — never an
     automatic switch, because the user knows what they did.
     """
-    wants_vertical = action.startswith("curl")
+    # 弯举和高位下拉都是「手上下走」，划船才是横向
+    wants_vertical = action.startswith("curl") or action == "pulldown"
     if wants_vertical and vertical_ratio < 1.0 and shoulder_swing > 18:
         return {
             "suspected": "row",
