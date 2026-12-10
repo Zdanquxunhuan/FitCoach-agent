@@ -7,6 +7,7 @@ The uploaded file is deleted as soon as analysis finishes.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import tempfile
@@ -198,6 +199,7 @@ def analyze(path: str, action: str) -> dict[str, Any]:
 
     torso_range = float(max((r["torso"] for r in rows), default=0) - min((r["torso"] for r in rows), default=0))
     head_angle = float(np.mean([r["head"] for r in rows])) if rows else 0.0
+    head_range = float(max((r["head"] for r in rows), default=0) - min((r["head"] for r in rows), default=0))
     shoulder_swing = 0.0
     if reps:
         swings = []
@@ -220,6 +222,7 @@ def analyze(path: str, action: str) -> dict[str, Any]:
         "torso_range": round(torso_range, 1),
         "shoulder_swing": round(shoulder_swing, 1),
         "head_angle": round(head_angle, 1),
+        "head_range": round(head_range, 1),
         "caveats": caveats,
         "reps": reps,
     }
@@ -267,8 +270,15 @@ async def create_analysis(file: UploadFile = File(...), action: str = Form("curl
         with open(tmp_path, "wb") as fh:
             shutil.copyfileobj(file.file, fh)
         size = os.path.getsize(tmp_path)
+        digest = hashlib.md5(open(tmp_path, "rb").read()).hexdigest()[:10]
         result = analyze(tmp_path, action)
+        print(
+            f"[analysis] id={result['analysis_id']} md5={digest} bytes={size} "
+            f"file={file.filename!r} reps={result['rep_count']}",
+            flush=True,
+        )
         result["video"]["bytes"] = size
+        result["video"]["md5"] = digest
         return result
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)

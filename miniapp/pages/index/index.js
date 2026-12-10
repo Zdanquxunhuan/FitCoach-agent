@@ -32,6 +32,8 @@ Page({
   },
 
   upload(path) {
+    // 上一次的报告先清掉，避免失败时报告页显示旧数据
+    wx.removeStorageSync("lastReport");
     this.setData({ busy: true, error: "", status: "上传中…", percent: 0 });
 
     const task = wx.uploadFile({
