@@ -37,6 +37,10 @@ Page({
     wx.navigateTo({ url: "/pages/compare/compare" });
   },
 
+  goChallenge() {
+    wx.navigateTo({ url: "/pages/challenge/challenge" });
+  },
+
   chooseAction(e) {
     this.setData({ action: e.currentTarget.dataset.action });
   },

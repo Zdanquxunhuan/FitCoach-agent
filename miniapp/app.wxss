@@ -508,3 +508,39 @@ view, text { box-sizing: border-box; }
 .entry-title { font-size: 32rpx; font-weight: 700; display: block; margin: 4rpx 0 2rpx; }
 .entry-sub { font-size: 22rpx; color: #4f6f64; display: block; }
 .entry-arrow { font-size: 32rpx; color: #4f6f64; }
+
+/* 挑战页 */
+.challenge-card { padding: 26rpx; }
+.ch-head { display: flex; justify-content: space-between; align-items: baseline; }
+.ch-title { font-size: 32rpx; font-weight: 700; }
+.ch-tag { font-family: "IBM Plex Mono", Consolas, monospace; font-size: 30rpx; color: #4c8a6f; font-weight: 700; }
+.ch-sub { font-size: 23rpx; color: #93a8a0; margin-top: 8rpx; }
+
+.task { display: flex; align-items: flex-start; gap: 14rpx; padding: 20rpx 0; border-top: 1rpx solid var(--line); }
+.challenge-card .task:first-of-type { margin-top: 18rpx; }
+.task-icon { font-size: 28rpx; color: #b9d3c7; margin-top: 2rpx; }
+.task-icon.ok { color: #14804a; }
+.task-info { flex: 1; }
+.task-name { font-size: 27rpx; font-weight: 600; display: block; }
+.task-desc { font-size: 22rpx; color: #93a8a0; display: block; margin-top: 2rpx; line-height: 1.5; }
+.badge { font-size: 20rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background: #fff4e0; color: #a67a2c; }
+.badge.ok { background: #e6f6ec; color: #14804a; }
+
+.empty-title { font-size: 30rpx; font-weight: 650; }
+.empty-sub { font-size: 24rpx; color: var(--sub); margin-top: 8rpx; line-height: 1.7; }
+
+.verdict.is-done { background: #dff3e8; }
+.link { color: var(--accent); }
+
+.entry-actions { display: flex; gap: 12rpx; margin-top: 16rpx; }
+.entry-btn {
+  flex: 1;
+  text-align: center;
+  font-size: 24rpx;
+  padding: 14rpx 0;
+  border-radius: 12rpx;
+  background: var(--paper);
+  border: 1rpx solid var(--line);
+  color: #3d554d;
+}
+.entry-btn.alt { background: var(--action); border-color: #659780; font-weight: 650; }
