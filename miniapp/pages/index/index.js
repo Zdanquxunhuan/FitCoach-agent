@@ -1,5 +1,8 @@
 const app = getApp();
 
+// 上传前把视频压到 720p / ~1.2Mbps：4G 上传几十兆的原始视频基本必挂
+const COMPRESS = { bitrate: 1200, fps: 24, resolution: 0.6 };
+
 Page({
   data: {
     busy: false,
@@ -8,6 +11,7 @@ Page({
     error: "",
     action: "curl_barbell",
     apiBase: "",
+    sizeText: "",
   },
 
   onLoad() {
@@ -47,7 +51,7 @@ Page({
           this.setData({ error: "视频超过 60 秒，请剪短一些再试。" });
           return;
         }
-        this.upload(file.tempFilePath);
+        this.compressThenUpload(file.tempFilePath, file.size || 0);
       },
       fail: (err) => {
         if (err && err.errMsg && err.errMsg.indexOf("cancel") >= 0) return;
@@ -56,17 +60,65 @@ Page({
     });
   },
 
-  upload(path) {
+  /** 先压缩，再上传；压不了就直接传原文件 */
+  compressThenUpload(path, size) {
+    this.setData({
+      busy: true,
+      error: "",
+      status: "压缩视频…",
+      percent: 0,
+      sizeText: size ? this.human(size) : "",
+    });
+
+    if (!wx.compressVideo) {
+      this.upload(path, size);
+      return;
+    }
+
+    wx.compressVideo({
+      src: path,
+      quality: "medium",
+      bitrate: COMPRESS.bitrate,
+      fps: COMPRESS.fps,
+      resolution: COMPRESS.resolution,
+      success: (r) => {
+        const out = r.tempFilePath || path;
+        this.setData({ status: "压缩完成，准备上传…" });
+        // 压缩结果拿不到 size 时按文件名占位
+        this.upload(out, 0);
+      },
+      fail: () => {
+        // 部分机型/基础库不支持压缩，退化为直传
+        this.upload(path, size);
+      },
+    });
+  },
+
+  human(bytes) {
+    if (!bytes) return "";
+    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " KB";
+    return (bytes / 1024 / 1024).toFixed(1) + " MB";
+  },
+
+  upload(path, size) {
     // 上一次的报告先清掉，避免失败时报告页显示旧数据
     wx.removeStorageSync("lastReport");
-    this.setData({ busy: true, error: "", status: "上传中…", percent: 0 });
+    this.setData({
+      busy: true,
+      error: "",
+      status: "上传中…",
+      percent: 0,
+      sizeText: size ? this.human(size) : "",
+    });
 
+    const begin = Date.now();
     const task = wx.uploadFile({
       url: app.getApiBase() + "/api/v1/analyses",
       filePath: path,
       name: "file",
       header: { "bypass-tunnel-reminder": "true" },
       formData: { action: this.data.action },
+      timeout: 120000,
       success: (res) => {
         let data = null;
         try {
@@ -78,12 +130,15 @@ Page({
           this.setData({
             busy: false,
             status: "",
-            error: (data && data.detail) || "服务返回了 " + res.statusCode,
+            percent: 0,
+            error: this.explain(res.statusCode, data),
           });
           return;
         }
         wx.setStorageSync("lastReport", data);
-        this.setData({ busy: false, status: "分析完成", percent: 100 });
+        const secs = ((Date.now() - begin) / 1000).toFixed(1);
+        this.setData({ busy: false, status: "分析完成 · 用时 " + secs + " 秒", percent: 100 });
+
         const warning = data.report && data.report.warning;
         if (warning) {
           wx.showModal({
@@ -104,7 +159,8 @@ Page({
         this.setData({
           busy: false,
           status: "",
-          error: "上传失败：" + ((err && err.errMsg) || "网络异常"),
+          percent: 0,
+          error: this.explainFail(err),
         });
       },
     });
@@ -112,7 +168,30 @@ Page({
     task.onProgressUpdate((p) => {
       // 上传占前 70%，服务端分析占后 30%
       const value = Math.min(70, Math.round((p.progress || 0) * 0.7));
-      this.setData({ percent: value, status: "上传中… " + value + "%" });
+      const label = value >= 70 ? "上传完成，分析中…" : "上传中… " + value + "%";
+      this.setData({ percent: value, status: label });
     });
+  },
+
+  explain(status, data) {
+    if (data && data.detail) return data.detail;
+    if (status === 404) return "接口地址不对（404），检查首页的「接口地址」。";
+    if (status === 413) return "视频太大了，换一段短一点的。";
+    if (status >= 500) return "服务端出错了（" + status + "），稍后再试。";
+    return "服务返回了 " + status;
+  },
+
+  explainFail(err) {
+    const msg = (err && err.errMsg) || "";
+    if (msg.indexOf("timeout") >= 0) {
+      return "上传超时。可能是视频太大或接口地址失效——检查首页的「接口地址」，或换一段短一点的视频。";
+    }
+    if (msg.indexOf("domain list") >= 0) {
+      return "域名未校验：开发者工具里勾选「不校验合法域名」。";
+    }
+    if (msg.indexOf("ERR_CONNECTION_REFUSED") >= 0) {
+      return "接口地址连不上：如果填的是 127.0.0.1 或局域网 IP，手机在 4G 下访问不到，要用公网地址。";
+    }
+    return "上传失败：" + (msg || "网络异常");
   },
 });

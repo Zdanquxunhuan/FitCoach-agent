@@ -391,3 +391,10 @@ view, text { box-sizing: border-box; }
   font-family: ui-monospace, monospace;
 }
 .api-edit { color: var(--accent); flex: none; font-weight: 600; }
+
+.size {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: #93a8a0;
+  text-align: center;
+}

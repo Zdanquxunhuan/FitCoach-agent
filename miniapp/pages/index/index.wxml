@@ -38,6 +38,7 @@
     <view class="bar" style="width: {{percent}}%"></view>
   </view>
   <view class="status" wx:if="{{status}}">{{status}}</view>
+  <view class="size" wx:if="{{sizeText && busy}}">视频大小 {{sizeText}} · 自动压缩到 720p 再上传</view>
 
   <view class="error" wx:if="{{error}}">{{error}}</view>
 
