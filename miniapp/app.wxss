@@ -368,3 +368,26 @@ view, text { box-sizing: border-box; }
   font-weight: 650;
   border-color: #659780;
 }
+
+/* 接口地址（开发期用） */
+.api-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 26rpx;
+  padding: 18rpx 22rpx;
+  background: #eef7f2;
+  border: 1rpx dashed var(--line);
+  border-radius: 12rpx;
+  font-size: 22rpx;
+}
+.api-label { color: var(--sub); flex: none; }
+.api-value {
+  flex: 1;
+  color: #93a8a0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: ui-monospace, monospace;
+}
+.api-edit { color: var(--accent); flex: none; font-weight: 600; }

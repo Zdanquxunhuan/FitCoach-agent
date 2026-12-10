@@ -1,7 +1,18 @@
 App({
   globalData: {
-    // 开发：本机服务，开发者工具里需要勾选「不校验合法域名」。
-    // 上线：换成已备案的 https 域名。
-    apiBase: "https://strong-bobcats-cheat.loca.lt", // 公网隧道，手机 4G 也能访问
+    defaultApiBase: "https://strong-bobcats-cheat.loca.lt",
+  },
+
+  /** 接口地址：优先用本地设置里改过的，其次是默认值 */
+  getApiBase() {
+    const saved = wx.getStorageSync("apiBase");
+    return (saved || this.globalData.defaultApiBase).replace(/\/+$/, "");
+  },
+
+  setApiBase(url) {
+    const clean = String(url || "").trim().replace(/\/+$/, "");
+    if (!clean) return false;
+    wx.setStorageSync("apiBase", clean);
+    return true;
   },
 });

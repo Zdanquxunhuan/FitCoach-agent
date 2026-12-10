@@ -7,6 +7,26 @@ Page({
     status: "",
     error: "",
     action: "curl_barbell",
+    apiBase: "",
+  },
+
+  onLoad() {
+    this.setData({ apiBase: app.getApiBase() });
+  },
+
+  editApiBase() {
+    wx.showModal({
+      title: "接口地址",
+      editable: true,
+      placeholderText: "https://xxxx.loca.lt",
+      content: this.data.apiBase,
+      success: (r) => {
+        if (!r.confirm) return;
+        if (app.setApiBase(r.content)) {
+          this.setData({ apiBase: app.getApiBase(), error: "", status: "接口地址已更新" });
+        }
+      },
+    });
   },
 
   chooseAction(e) {
@@ -42,7 +62,7 @@ Page({
     this.setData({ busy: true, error: "", status: "上传中…", percent: 0 });
 
     const task = wx.uploadFile({
-      url: app.globalData.apiBase + "/api/v1/analyses",
+      url: app.getApiBase() + "/api/v1/analyses",
       filePath: path,
       name: "file",
       header: { "bypass-tunnel-reminder": "true" },

@@ -45,5 +45,10 @@
     <text class="strong">动作靠你自己选</text>
     <view class="scope-line">选错了会在报告顶部提醒你，不会自动改判。</view>
   </view>
+  <view class="api-row" bindtap="editApiBase">
+    <text class="api-label">接口地址</text>
+    <text class="api-value">{{apiBase}}</text>
+    <text class="api-edit">修改</text>
+  </view>
   <view class="foot">参考值尚未经专业审核，结论为建议性质。</view>
 </view>
