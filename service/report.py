@@ -37,6 +37,8 @@ def _curl_checks(m: dict[str, Any]) -> list[dict[str, str]]:
     torso = m["torso_range"]
     swing = m["shoulder_swing"]
     downs = [r.get("down_s") for r in m["reps"] if r.get("down_s")]
+    cable = m["action"] == "curl_cable"
+    bottom_good, bottom_ok = (20, 35) if cable else (15, 30)
     checks = [
         _check("躯干稳定性", _grade(torso, 6, 10),
                "没有明显的腰部后仰借力" if torso <= 10 else f"躯干前后摆动约 {torso:.0f}°，有借力倾向"),
@@ -44,13 +46,15 @@ def _curl_checks(m: dict[str, Any]) -> list[dict[str, str]]:
                "上臂基本保持在身体两侧" if swing <= 20 else f"上臂前后摆动约 {swing:.0f}°，有向前抬肘"),
         _check("顶部动作幅度", _grade(top, 130, 115, invert=True),
                "能够完成较充分的屈肘" if top >= 115 else "顶端没有收满，最后一段行程丢失"),
-        _check("底部动作幅度", _grade(bottom, 15, 30),
-               "手臂基本伸展到位" if bottom <= 30 else "手臂尚未充分伸展就开始下一次弯举"),
+        _check("底部动作幅度", _grade(bottom, bottom_good, bottom_ok),
+               ("手臂伸展到位" if bottom <= bottom_ok else "行程缩得太短，底部没被拉长")
+               if cable else
+               ("手臂基本伸展到位" if bottom <= bottom_ok else "手臂尚未充分伸展就开始下一次弯举")),
     ]
     if downs:
         avg_down = sum(downs) / len(downs)
         checks.append(_check("离心控制", _grade(avg_down, 1.3, 1.0, invert=True),
-                             "下放节奏可控" if avg_down >= 1.0 else "杠铃下放速度偏快，离心阶段偏短"))
+                             "下放节奏可控" if avg_down >= 1.0 else "下放速度偏快，离心阶段偏短"))
     else:
         checks.append(_check("离心控制", "待确认", "片尾截断，没有测到完整的下放阶段"))
     checks.append(_check("头颈姿态", "待确认", "单侧 2D 判断不可靠，本次不评"))
@@ -86,9 +90,9 @@ def _row_checks(m: dict[str, Any]) -> list[dict[str, str]]:
 
 
 PROFILES: dict[str, dict[str, Any]] = {
-    "curl": {
-        "name": "站姿弯举",
-        "en": "Standing Curl",
+    "curl_barbell": {
+        "name": "站姿杠铃弯举",
+        "en": "Standing Barbell Curl",
         "primary": "肱二头肌",
         "secondary": "肱肌、肱桡肌",
         "checks": _curl_checks,
@@ -112,6 +116,41 @@ PROFILES: dict[str, dict[str, Any]] = {
                 "上臂有向前抬肘",
                 "发力时上臂离开身体两侧，肩在替二头分担。",
                 "在腋下夹一条毛巾，全程不掉；掉了就是抬肘了。",
+            ),
+            "顶部动作幅度": (
+                "顶部没有收满",
+                "顶端屈肘还差一截，峰值张力时间偏短。",
+                "想象把小臂往肩上挤，挤到不能再挤再放下。",
+            ),
+        },
+        "final_noun": "弯举",
+    },
+    "curl_cable": {
+        "name": "绳索弯举",
+        "en": "Cable Curl",
+        "primary": "肱二头肌",
+        "secondary": "肱肌、肱桡肌",
+        "checks": _curl_checks,
+        "issue_specs": {
+            "底部动作幅度": (
+                "底部行程缩得太短",
+                "绳索在底部仍然有张力，所以不需要像杠铃那样完全伸直，但也不能每次都在半路折返。",
+                "让手臂回到接近伸直的位置再起，肘关节留一点点角度就行。",
+            ),
+            "离心控制": (
+                "离心阶段速度偏快",
+                "每次回放大约只有 0.7–0.8 秒，绳索的持续张力没被利用。",
+                "用 2 秒左右控制回放，绳索在全程都有张力，慢下来才吃得到。",
+            ),
+            "躯干稳定性": (
+                "躯干有后仰借力的倾向",
+                "发力时上身向后仰，靠体重把滑轮重量带起来。",
+                "把背贴住柱子站直，只让肘关节动。",
+            ),
+            "手肘稳定性": (
+                "上臂有向前抬肘",
+                "发力时上臂离开身体两侧，肩在替二头分担。",
+                "让手肘固定在身体两侧，只做屈伸。",
             ),
             "顶部动作幅度": (
                 "顶部没有收满",
@@ -160,7 +199,7 @@ PROFILES: dict[str, dict[str, Any]] = {
 
 
 def build(m: dict[str, Any]) -> dict[str, Any]:
-    profile = PROFILES.get(m["action"], PROFILES["curl"])
+    profile = PROFILES.get(m["action"], PROFILES["curl_barbell"])
     checks = profile["checks"](m)
     reps = m["reps"]
 

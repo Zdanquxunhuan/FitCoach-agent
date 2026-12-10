@@ -138,6 +138,10 @@ def analyze(path: str, action: str) -> dict[str, Any]:
                 "shf_l": 180 - (angle_at(pts[L_HIP], pts[L_SHOULDER], pts[L_ELBOW]) or 180),
                 "shf_r": 180 - (angle_at(pts[R_HIP], pts[R_SHOULDER], pts[R_ELBOW]) or 180),
                 "torso": torso,
+                "wxl": round(pts[L_WRIST][0] / width, 4),
+                "wyl": round(pts[L_WRIST][1] / height, 4),
+                "wxr": round(pts[R_WRIST][0] / width, 4),
+                "wyr": round(pts[R_WRIST][1] / height, 4),
                 "head": head_angle,
                 "vis_l": min(vis[L_SHOULDER], vis[L_ELBOW], vis[L_WRIST]),
                 "vis_r": min(vis[R_SHOULDER], vis[R_ELBOW], vis[R_WRIST]),
@@ -210,6 +214,14 @@ def analyze(path: str, action: str) -> dict[str, Any]:
         shoulder_swing = float(np.mean(swings)) if swings else 0.0
 
     duration = round(len(rows) / fps, 2)
+    # 手部行程方向：弯举手往上走（纵向），划船手往身体走（横向）。
+    def _travel(key: str) -> tuple[float, float]:
+        xs = [r["wx" + side_key] for r in rows]
+        ys = [r["wy" + side_key] for r in rows]
+        return (max(xs) - min(xs), max(ys) - min(ys))
+
+    hand_dx, hand_dy = _travel("")
+    vertical_ratio = float(hand_dy / max(hand_dx, 1e-4))
     metrics = {
         "action": action,
         "duration_s": duration,
@@ -222,12 +234,17 @@ def analyze(path: str, action: str) -> dict[str, Any]:
         "torso_range": round(torso_range, 1),
         "shoulder_swing": round(shoulder_swing, 1),
         "head_angle": round(head_angle, 1),
+        "hand_vertical_ratio": round(vertical_ratio, 2),
         "head_range": round(head_range, 1),
         "caveats": caveats,
         "reps": reps,
     }
 
     coach = report_builder.build(metrics)
+    warning = _action_mismatch(action, vertical_ratio, shoulder_swing)
+    if warning:
+        coach["limitations"].insert(0, warning["message"])
+        coach["warning"] = warning
 
     return {
         "analysis_id": uuid.uuid4().hex,
@@ -249,11 +266,33 @@ def analyze(path: str, action: str) -> dict[str, Any]:
             "torso_range": metrics["torso_range"],
             "shoulder_swing": metrics["shoulder_swing"],
             "head_angle": metrics["head_angle"],
+            "hand_vertical_ratio": round(vertical_ratio, 2),
             "reference": {"bottom_max": 15, "top_min": 130, "rom": REFERENCE_ROM},
         },
         "report": coach,
         "timing_ms": {"pose": round(pose_ms), "total": round((time.perf_counter() - t_start) * 1000)},
     }
+
+
+def _action_mismatch(action: str, vertical_ratio: float, shoulder_swing: float) -> dict[str, str] | None:
+    """Do the numbers look like a different exercise than the one chosen?
+
+    A curl lifts the hand vertically; a row pulls it horizontally toward the
+    body. A side view separates them well enough for a heads-up — never an
+    automatic switch, because the user knows what they did.
+    """
+    wants_vertical = action.startswith("curl")
+    if wants_vertical and vertical_ratio < 1.0 and shoulder_swing > 18:
+        return {
+            "suspected": "row",
+            "message": "这条视频的手部轨迹更像横向拉动（划船），不像弯举。如果选错了动作，请重新选择后再分析一次。",
+        }
+    if not wants_vertical and vertical_ratio > 1.8:
+        return {
+            "suspected": "curl",
+            "message": "这条视频的手部轨迹更像纵向抬起（弯举），不像划船。如果选错了动作，请重新选择后再分析一次。",
+        }
+    return None
 
 
 @app.get("/healthz")

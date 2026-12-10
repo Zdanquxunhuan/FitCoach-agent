@@ -6,7 +6,7 @@ Page({
     percent: 0,
     status: "",
     error: "",
-    action: "curl",
+    action: "curl_barbell",
   },
 
   chooseAction(e) {
@@ -63,6 +63,20 @@ Page({
         }
         wx.setStorageSync("lastReport", data);
         this.setData({ busy: false, status: "分析完成", percent: 100 });
+        const warning = data.report && data.report.warning;
+        if (warning) {
+          wx.showModal({
+            title: "动作可能选错了",
+            content: warning.message,
+            confirmText: "仍然查看",
+            cancelText: "重新选择",
+            success: (r) => {
+              if (r.confirm) wx.navigateTo({ url: "/pages/report/report" });
+              else this.setData({ status: "" });
+            },
+          });
+          return;
+        }
         wx.navigateTo({ url: "/pages/report/report" });
       },
       fail: (err) => {

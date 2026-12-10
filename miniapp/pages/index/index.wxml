@@ -8,17 +8,22 @@
     <view class="pick-label">这次练的是什么</view>
     <view class="seg">
       <view
-        class="seg-item {{action === 'curl' ? 'on' : ''}}"
-        data-action="curl"
+        class="seg-item {{action === 'curl_barbell' ? 'on' : ''}}"
+        data-action="curl_barbell"
         bindtap="chooseAction"
-      >弯举</view>
+      >站姿弯举</view>
+      <view
+        class="seg-item {{action === 'curl_cable' ? 'on' : ''}}"
+        data-action="curl_cable"
+        bindtap="chooseAction"
+      >绳索弯举</view>
       <view
         class="seg-item {{action === 'row' ? 'on' : ''}}"
         data-action="row"
         bindtap="chooseAction"
-      >划船</view>
+      >坐姿划船</view>
     </view>
-    <view class="pick-hint">选对动作才会用对标准，用错标准得出的结论没有意义。</view>
+    <view class="pick-hint">选对动作才会用对标准。选错了会在报告顶部提示你。</view>
   </view>
 
   <view class="card">
