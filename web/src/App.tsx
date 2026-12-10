@@ -57,6 +57,16 @@ export default function App() {
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState("选择一段侧面拍摄的弯举视频");
   const [result, setResult] = useState<Result | null>(null);
+  const [codecs] = useState<Array<{ label: string; ok: boolean }>>(() => {
+    const probe = document.createElement("video");
+    const test = (mime: string) => probe.canPlayType(mime) !== "";
+    return [
+      { label: "H.264", ok: test('video/mp4; codecs="avc1.42E01E"') },
+      { label: "HEVC", ok: test('video/mp4; codecs="hvc1"') || test('video/mp4; codecs="hev1"') },
+      { label: "VP9", ok: test('video/webm; codecs="vp9"') },
+      { label: "AV1", ok: test('video/mp4; codecs="av01.0.05M.08"') },
+    ];
+  });
 
   const onPick = useCallback((file: File | undefined) => {
     if (!file) return;
@@ -279,6 +289,14 @@ export default function App() {
           <div style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
         <p className="status">{status}</p>
+
+        <div className="codecs" aria-label="本机解码能力">
+          {codecs.map((c) => (
+            <span key={c.label} className={c.ok ? "ok" : "bad"}>
+              {c.label} {c.ok ? "✓" : "✗"}
+            </span>
+          ))}
+        </div>
       </section>
 
       {result && (

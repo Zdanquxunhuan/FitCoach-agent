@@ -111,4 +111,9 @@ button.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 th { font-weight: 600; color: var(--ink-2); font-size: 12px; }
-td { font-family: ui-monospace, "Cascadia Mono", monospace; font-variant-numeric: tabular-nums; }
+td { font-family: ui-monospace, "Cascadia Mono", monospace; font-variant-numeric: tabular-nums; }.codecs {
+  display: flex; gap: 12px; margin-top: 12px; font-size: 12px;
+  font-family: ui-monospace, "Cascadia Mono", monospace;
+}
+.codecs .ok { color: #14804a; }
+.codecs .bad { color: #c4342a; }
