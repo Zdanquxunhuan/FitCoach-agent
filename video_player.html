@@ -1,18 +1,259 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="zh-CN">
 <head>
-<style>
-body { background: #000; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
-video { max-width: 100%; max-height: 100vh; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>训练视频复盘 · FitCoach</title>
+  <style>
+    #fitcoach { color-scheme:light; --sheet:#f2fbf7; --paper:#fdfffe; --ink:#304d47; --sub:#506b63; --line:#d1e4db; --signal:#c6ecdf; --coaching:#fff6ee; --action:#c3e8d8; color:var(--ink); background:var(--sheet); font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif; border-radius:16px; overflow:hidden; border:1px solid var(--line); font-size:14px; line-height:1.55 }
+    #fitcoach * { box-sizing:border-box } #fitcoach [hidden] { display:none!important }
+    #fitcoach button, #fitcoach select { font:inherit; color:inherit } #fitcoach button { cursor:pointer }
+    #fitcoach button:focus-visible,#fitcoach select:focus-visible,#fitcoach summary:focus-visible { outline:3px solid #177d99; outline-offset:2px }
+    #fitcoach h1,#fitcoach h2,#fitcoach h3,#fitcoach p { margin:0 }
+    #fitcoach .fc-nav { background:#e6f5ed; color:var(--ink); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:16px; padding:14px clamp(15px,3.5%,32px); flex-wrap:wrap }
+    #fitcoach .fc-brand { font-size:23px; font-weight:800; font-style:italic; letter-spacing:-1.5px; line-height:1; margin-right:auto; display:flex; align-items:center; gap:9px }
+    #fitcoach .fc-brand b { display:inline-block; width:21px; height:17px; background:#659780; clip-path:polygon(0 100%,33% 0,58% 0,25% 100%,47% 100%,80% 0,100% 0,67% 100%) }
+    #fitcoach .fc-nav button { background:none; border:0; color:var(--ink); padding:6px 3px; font-size:13px }
+    #fitcoach .fc-nav .fc-create { background:var(--action); color:#254e41; font-weight:700; border-radius:7px; padding:7px 14px }
+    #fitcoach .fc-page { padding:clamp(16px,3.6%,34px); }
+    #fitcoach .fc-title { font-size:clamp(24px,3.7vw,35px); font-weight:740; line-height:1.25; letter-spacing:-.045em }
+    #fitcoach .fc-kicker { color:var(--sub); font-size:12px; font-weight:650; margin-bottom:6px; letter-spacing:.055em }
+    #fitcoach .fc-lead { margin-top:6px; color:var(--sub); font-size:14px }
+    #fitcoach .fc-grid { display:grid; grid-template-columns:minmax(0,1.37fr) minmax(0,1fr); gap:clamp(16px,3%,30px); margin-top:18px; align-items:start }
+    #fitcoach .fc-monitor { background:#e7f0ec; color:#324e45; border-radius:11px; overflow:hidden; }
+    #fitcoach .fc-topline,#fitcoach .fc-console { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 13px; font-size:12px }
+    #fitcoach .fc-topline { background:#e5efea; color:#3d554d; letter-spacing:.03em }
+    #fitcoach .fc-num { font-family:"IBM Plex Mono",Consolas,monospace; font-variant-numeric:tabular-nums }
+    #fitcoach canvas { display:block; width:100%; aspect-ratio:1.93; background:#dae7e1; }
+    #fitcoach .fc-console { background:#f4f8f5; color:#456257; flex-wrap:wrap }
+    #fitcoach .fc-play { border:0; color:#103830; background:var(--signal); border-radius:5px; padding:5px 11px; font-weight:650; font-size:13px }
+    #fitcoach .fc-choose { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px }
+    #fitcoach .fc-rep { border:1px solid var(--line); background:var(--paper); border-radius:7px; font-size:13px; padding:7px 12px }
+    #fitcoach .fc-rep[aria-pressed="true"] { color:#254e41; background:var(--action); border-color:var(--action) }
+    #fitcoach .fc-focus { color:var(--sub); font-size:12px; font-weight:650; margin:0 0 5px }
+    #fitcoach .fc-find { font-size:clamp(21px,2.65vw,27px); line-height:1.37; font-weight:720; letter-spacing:-.035em }
+    #fitcoach .fc-advice { background:var(--coaching); color:#654d3e; padding:13px 16px; border-radius:9px; margin:14px 0 12px; font-size:15px }
+    #fitcoach .fc-advice b { color:#775940; margin-bottom:4px; display:block; font-size:12px }
+    #fitcoach .fc-scope { border-left:3px solid var(--line); padding-left:10px; margin-top:12px; color:var(--sub); font-size:13px }
+    #fitcoach .fc-scope b { color:var(--ink) }
+    #fitcoach details { margin-top:15px; border-top:1px solid var(--line); padding-top:10px }
+    #fitcoach summary { cursor:pointer; font-weight:600; font-size:13px }
+    #fitcoach .fc-data { color:var(--sub); font-size:13px; margin-top:7px }
+    #fitcoach .fc-list { display:grid; gap:9px; margin-top:19px }
+    #fitcoach .fc-record { display:flex; align-items:center; gap:14px; text-align:left; border:1px solid var(--line); border-radius:9px; padding:14px; background:var(--paper) }
+    #fitcoach .fc-record b { display:block; font-size:16px } #fitcoach .fc-record small { font-size:13px; color:var(--sub) }
+    #fitcoach .fc-record span:last-child { margin-left:auto; font-size:18px }
+    @container fc-shell (max-width:610px) { #fitcoach .fc-grid { grid-template-columns:1fr } #fitcoach .fc-coach { display:contents } #fitcoach .fc-grid { gap:13px } #fitcoach .fc-observation { order:-1 } #fitcoach .fc-advice { margin:0 } #fitcoach .fc-scope { margin-top:0 } #fitcoach details { margin-top:0 } }
+    #fitcoach { container-type:inline-size; container-name:fc-shell }
+    @media(pointer:coarse) { #fitcoach button,#fitcoach select,#fitcoach summary { min-height:44px } #fitcoach select { font-size:16px } }
+    @media(max-width:440px) { #fitcoach .fc-nav { gap:10px } #fitcoach .fc-nav .fc-create { padding:6px 9px } }
+  
+    html { color-scheme: light; background: #f2fbf7; }
+    body { margin: 0; padding: clamp(8px, 3vw, 36px); }
+    #fitcoach { max-width: 1080px; margin: 0 auto; background: #fbfffc; }
+    #fitcoach .fc-page { min-width: 0; }
+    #fitcoach .fc-nav { row-gap: 10px; }
+    #fitcoach .fc-nav [aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+    #fitcoach .local-picker { padding: 22px; background: #f2fbf7; border: 1px solid var(--line); border-radius: 11px; }
+    #fitcoach .local-picker h2 { font-size: 17px; }
+    #fitcoach .local-picker p { margin: 5px 0 14px; color: var(--sub); }
+    #fitcoach input[type="file"] { max-width: 100%; font: inherit; }
+    #fitcoach input::file-selector-button { padding: 10px 15px; margin-right: 10px; border: 0; border-radius: 7px; background: var(--action); color: #254e41; font: inherit; font-weight: 650; cursor: pointer; }
+    #fitcoach .local-media { display: block; width: 100%; max-height: 65vh; border-radius: 8px; background: #e7f0ec; }
+    #fitcoach .local-info { margin: 10px 0; color: var(--sub); overflow-wrap: anywhere; }
+    #fitcoach .local-error { color: #84492b; }
+    #fitcoach .example-card { display: block; width: 100%; text-align: left; padding: 0; border-radius: 11px; overflow: hidden; border: 1px solid var(--line); background: var(--paper); }
+    #fitcoach .example-card img { display: block; width: 100%; }
+    #fitcoach .example-card span { display: block; padding: 11px 14px; }
+    @media(max-width: 640px) {
+      #fitcoach .fc-grid { grid-template-columns: 1fr; }
+      #fitcoach .local-picker { padding: 16px; }
+    }
+  </style>
 </head>
 <body>
-<video id="video" controls>
-<source src="file:///F:/xwechat_files/wxid_ggtzfmfdw4kx21_f8c2/temp/RWTemp/2026-12/eeacee4d965f836fe1e98ddfe986648c/f5830966084f35d7d67e0414ffdddd0f.mp4" type="video/mp4">
-</video>
+<main id="fitcoach">
+  <header class="fc-nav">
+    <span class="fc-brand" lang="en"><b aria-hidden="true"></b>FitCoach</span>
+    <button type="button" data-page="history">示例报告</button>
+    <button type="button" class="fc-create" data-page="new">训练视频</button>
+  </header>
+  <section class="fc-page" data-view="report" hidden>
+    <div class="fc-kicker">训练复盘 · 示例报告</div>
+    <h1 class="fc-title" data-field="title">坐姿哑铃弯举</h1>
+    <p class="fc-lead" data-field="meta">侧面拍摄 · 本组目标：保持下放节奏</p>
+    <div class="fc-grid">
+      <div class="fc-evidence">
+        <div class="fc-monitor">
+          <div class="fc-topline"><span>动作回放 · 示意画面</span><span data-field="current">第 6 次</span></div>
+          <canvas width="720" height="373" role="img" aria-label="坐姿哑铃弯举侧面动作示意，亮线标出近侧手臂">肩、肘、腕的运动示意。</canvas>
+          <div class="fc-console"><button class="fc-play" type="button" data-field="play">▶ 播放片段</button><span class="fc-num" data-field="times">00:14.2 – 00:16.4</span></div>
+        </div>
+        <div class="fc-choose" aria-label="选择证据片段">
+          <button type="button" class="fc-rep" data-rep="1" aria-pressed="true">重点 · 第 6 次</button>
+          <button type="button" class="fc-rep" data-rep="0" aria-pressed="false">对照 · 第 2 次</button>
+        </div>
+      </div>
+      <div class="fc-coach">
+        <div class="fc-observation"><div class="fc-focus">本组最值得回看</div><h2 class="fc-find" data-field="finding">第 6 次下放，比第 2 次快。</h2></div>
+        <div class="fc-advice"><b>下一组试试</b><p data-field="cue">记住第 2 次放下哑铃的速度，最后几次也试着按这个节奏放下。</p></div>
+        <p class="fc-scope"><b>本次能看清什么</b><br><span data-field="scope">近侧手臂的起落清晰。另一侧手臂被挡住，无法比较两侧节奏。</span></p>
+        <details><summary>查看判断依据</summary><p class="fc-data" data-field="detail">从哑铃最高点到下放末端，第 2 次用时 1.6 秒，第 6 次用时 0.8 秒。</p></details>
+      </div>
+    </div>
+  </section>
+  <section class="fc-page" data-view="history" hidden>
+    <div class="fc-kicker">FitCoach · 示例记录</div><h2 class="fc-title">示例报告</h2>
+    <div class="fc-list">
+      <button type="button" class="fc-record" data-open="curl"><span><b>坐姿哑铃弯举</b><small>下放节奏 · 第 6 次值得回看</small></span><span aria-hidden="true">→</span></button>
+      <button type="button" class="fc-record" data-open="press"><span><b>坐姿哑铃推举</b><small>顶端位置 · 部分可评</small></span><span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+
+  <section class="fc-page" data-view="new">
+    <h1 class="fc-title">训练视频回放</h1>
+    <p class="fc-lead">选择刚拍下的一组动作，拖动进度条，回看想确认的那一次。</p>
+    <div class="fc-grid">
+      <div>
+        <div class="local-picker">
+          <h2><label for="local-file">打开本机视频</label></h2>
+          <p>文件仅在当前浏览器播放。</p>
+          <input id="local-file" type="file" accept="video/*">
+        </div>
+        <p class="local-info" id="media-info" role="status"></p>
+        <p class="local-error" id="media-error" role="alert" hidden></p>
+        <video class="local-media" id="video" controls playsinline preload="metadata" aria-label="本机训练视频" hidden></video>
+      </div>
+      <div>
+        <p class="fc-focus">体验示例报告</p>
+        <button class="example-card" type="button" data-open="curl">
+          <img id="sample-cover" alt="" width="720" height="373" style="height:auto">
+          <span><b>坐姿哑铃弯举</b> · 对照两次下放的节奏 →</span>
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
 <script>
-const video = document.getElementById('video');
-video.currentTime = 0;
-</script>
+  (() => {
+    const root = document.getElementById('fitcoach');
+    const field = name => root.querySelector('[data-field="'+name+'"]');
+    const cases = {
+      curl: {title:'坐姿哑铃弯举',meta:'侧面拍摄 · 本组目标：保持下放节奏',finding:'第 6 次下放，比第 2 次快。',cue:'记住第 2 次放下哑铃的速度，最后几次也试着按这个节奏放下。',scope:'近侧手臂的起落清晰。另一侧手臂被挡住，无法比较两侧节奏。',detail:'从哑铃最高点到下放末端，第 2 次用时 1.6 秒，第 6 次用时 0.8 秒。两段回放均按原速播放。',segs:[[3,4.2,5.8],[14.2,15.6,16.4]]},
+      press: {title:'坐姿哑铃推举',meta:'固定机位 · 本组关注：推起后的顶端位置',finding:'第 6 次推到顶端时，哑铃出了画面。',cue:'把手机放远一点。开拍前先试推一次，确认哑铃举到最高时，画面上方还有余量。',scope:'第 2 次的起点和顶端清晰。第 6 次顶端出画，这一次的最高位置无法判断。',detail:'第 2 次可以看到哑铃从肩上推到顶端再回落。第 6 次片段中，哑铃越过画面上边缘，只能核对出画前后的部分。',segs:[[3.2,4.6,5.9],[15.2,16.5,17.8]]}
+    };
+    const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
+    const reps = Array.from(root.querySelectorAll('[data-rep]'));
+    let exercise='curl', selected=1, frame=0, elapsed=0, playing=false;
+    const clock = t => '00:'+t.toFixed(1).padStart(4,'0');
+    function stroke(points,color,width) {
+      ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.lineWidth=width;ctx.strokeStyle=color;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+    }
+    function oval(x,y,rx,ry,angle,color) {
+      ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+    }
+    function shape(d,color) {ctx.fillStyle=color;ctx.fill(new Path2D(d))}
+    function paint(t) {
+      const [start,peak,end]=cases[exercise].segs[selected];
+      const lifting=t<=peak;const u=Math.max(0,Math.min(1,lifting?(t-start)/(peak-start):(end-t)/(end-peak)));
+      const flex=(1-Math.cos(Math.PI*u))/2, press=exercise==='press';
+      ctx.setTransform(canvas.width/480,0,0,canvas.height/249,0,0);ctx.clearRect(0,0,480,249);
+      const bg=ctx.createLinearGradient(0,0,480,220);bg.addColorStop(0,'#d5e5dc');bg.addColorStop(.52,'#f1f6f0');bg.addColorStop(1,'#dceae2');ctx.fillStyle=bg;ctx.fillRect(0,0,480,249);
+      for(let x=19;x<480;x+=58){stroke([[x,0],[x,204]],'#c9d8d0',1)}
+      stroke([[0,201],[480,201]],'#b3c6ba',1);ctx.fillStyle='#cfdfd5';ctx.fillRect(0,202,480,47);
+      for(let i=0;i<3;i++){const x=25+i*23;stroke([[x,78],[x,187]],'#aabeb2',4);for(let j=0;j<4;j++)oval(x,105+j*18,8,5,0,'#a4b8ac')}
+      stroke([[17,189],[83,189]],'#9db2a7',5);
+      ctx.save();const dy=press?(selected?7:34):0;ctx.translate(0,dy);
+      stroke([[189,143],[174,218]],'#8b9384',6);stroke([[235,161],[250,218]],'#828b7e',6);
+      stroke([[172,213],[162,218],[182,218]],'#354439',5);stroke([[245,218],[258,218]],'#354439',5);
+      stroke([[191,150],[167,77]],'#17261e',12);stroke([[188,156],[242,156]],'#15251c',13);
+      stroke([[212,149],[259,152],[274,199]],'#465247',20);stroke([[272,198],[292,202]],'#a8b0a3',9);
+      stroke([[209,147],[251,160],[248,209]],'#626959',22);stroke([[249,207],[245,215],[268,215]],'#bec5b6',10);
+      shape('M195 67 Q200 62 213 65 Q226 72 225 87 L218 111 Q218 131 226 140 Q222 151 204 152 L191 148 Q197 119 190 102 Q181 82 195 67Z','#a2b6cb');
+      shape('M191 92 Q198 107 196 126 L191 148 L203 152 Q203 125 202 106Z','#768c9d');
+      stroke([[204,62],[210,72]],'#aa9d83',12);
+      oval(205,48,13,16,-.18,'#c8b89a');shape('M191 50 Q185 31 201 30 Q211 27 219 40 L215 43 Q204 36 202 47 L197 46 L195 53Z','#2b382f');
+      shape('M216 44 L221 50 L217 52Z','#c8b89a');
+      const sh=[212,81], elbow=press?[230-10*flex,100-58*flex]:[218,118];
+      const angle=(84-127*flex)*Math.PI/180;
+      const hand=press?[elbow[0]+4-3*flex,elbow[1]-39-12*flex]:[elbow[0]+39*Math.cos(angle),elbow[1]+39*Math.sin(angle)];
+      stroke([sh,elbow],'#caba9e',15);stroke([elbow,hand],'#d6c6a6',12);
+      ctx.save();ctx.translate(hand[0],hand[1]);ctx.rotate(press?0:-.18);stroke([[-14,0],[13,0]],'#bec5ad',4);
+      for(const x of [-14,10]){ctx.fillStyle='#1c2922';ctx.fillRect(x,-10,6,21);ctx.fillStyle='#879881';ctx.fillRect(x,-10,2,21)}ctx.restore();
+      stroke([sh,elbow,hand],'#2a7260',4);stroke([sh,elbow,hand],'#58caab',2);for(const [x,y] of [sh,elbow,hand]){oval(x,y,4,4,0,'#203629');oval(x,y,2.5,2.5,0,'#c6f8e5')}
+      ctx.restore();
+      const gx=329,gy=72;ctx.fillStyle='#50695c';ctx.font='12px sans-serif';ctx.fillText('当前重复',gx,gy);
+      ctx.fillStyle='#355548';ctx.font='bold 43px monospace';ctx.fillText(selected?'06':'02',gx-2,gy+43);
+      ctx.fillStyle='#496254';ctx.font='13px sans-serif';ctx.fillText(press?(lifting?'推起阶段':'回落阶段'):(lifting?'弯举阶段':'下放阶段'),gx,gy+69);
+      const progress=(t-start)/(end-start);ctx.fillStyle='#d7e5da';ctx.fillRect(0,245,480,4);ctx.fillStyle='#538877';ctx.fillRect(0,245,480*progress,4);
+    }
+    function stop(){cancelAnimationFrame(frame);playing=false;field('play').textContent='▶ 播放片段'}
+    function choose(i){
+      stop();selected=i;elapsed=0;const [a,b,c]=cases[exercise].segs[i];
+      field('times').textContent=clock(a)+' – '+clock(c);field('current').textContent=i?'第 6 次':'第 2 次';
+      reps.forEach(btn=>btn.setAttribute('aria-pressed',String(Number(btn.dataset.rep)===i)));paint(b);
+    }
+    function show(view){
+      stop();
+      document.getElementById('video').pause();
+      root.querySelectorAll('[data-view]').forEach(panel => panel.hidden = panel.dataset.view !== view);
+      root.querySelectorAll('[data-page]').forEach(button => {
+        if (button.dataset.page === view) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
+    }
+    function report(id) {
+      exercise=id;const data=cases[id];['title','meta','finding','cue','scope','detail'].forEach(k=>field(k).textContent=data[k]);canvas.setAttribute('aria-label',data.title+'动作示意，亮线标出近侧手臂');
+      root.querySelector('details').open=false;show('report');choose(1);
+    }
+    root.querySelectorAll('[data-page]').forEach(button => {
+      button.addEventListener('click', () => show(button.dataset.page));
+    });
+    root.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>report(b.dataset.open)));
+    reps.forEach(b=>b.addEventListener('click',()=>choose(Number(b.dataset.rep))));
+    field('play').addEventListener('click',()=>{
+      if(playing){stop();field('play').textContent='▶ 继续播放';return}
+      const [a,,b]=cases[exercise].segs[selected];const before=elapsed;const begin=performance.now();playing=true;field('play').textContent='Ⅱ 暂停片段';
+      function tick(now){elapsed=Math.min(b-a,before+(now-begin)/1000);paint(a+elapsed);if(elapsed>=b-a){stop();elapsed=0;field('play').textContent='▶ 重新播放'}else frame=requestAnimationFrame(tick)}
+      frame=requestAnimationFrame(tick);
+    });
+    // The cover is drawn from the synthetic curl case. Local footage uses native video playback.
+    paint(cases.curl.segs[selected][1]);
+    document.getElementById('sample-cover').src = canvas.toDataURL('image/png');
+    show('new');
+
+    const input = document.getElementById('local-file');
+    const video = document.getElementById('video');
+    const info = document.getElementById('media-info');
+    const error = document.getElementById('media-error');
+    let currentUrl = '';
+
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      if (!file) return;
+      video.pause();
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = URL.createObjectURL(file);
+      error.hidden = true;
+      video.hidden = false;
+      info.textContent = file.name;
+      video.src = currentUrl;
+    });
+
+    video.addEventListener('loadedmetadata', () => {
+      if (video.currentSrc !== currentUrl || !input.files[0]) return;
+      const dimensions = video.videoWidth + ' × ' + video.videoHeight;
+      info.textContent = input.files[0].name + ' · ' + dimensions;
+    });
+
+    video.addEventListener('error', () => {
+      if (video.src !== currentUrl || !video.error) return;
+      video.hidden = true;
+      error.textContent = '浏览器无法播放这个文件。请重新选择视频，或尝试 H.264 编码的 MP4。';
+      error.hidden = false;
+    });
+
+  })();
+  </script>
 </body>
 </html>
