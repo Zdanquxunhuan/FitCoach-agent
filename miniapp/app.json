@@ -1,5 +1,5 @@
 {
-  "pages": ["pages/index/index", "pages/report/report"],
+  "pages": ["pages/index/index", "pages/report/report", "pages/compare/compare"],
   "window": {
     "navigationBarTitleText": "FitCoach",
     "navigationBarBackgroundColor": "#ffffff",

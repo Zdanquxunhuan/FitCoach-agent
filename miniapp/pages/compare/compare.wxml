@@ -1,0 +1,100 @@
+<view class="nav">
+  <text class="brand">FitCoach</text>
+  <text class="nav-action" bindtap="reset">重选</text>
+</view>
+
+<view class="wrap">
+  <view class="kicker">动作进化</view>
+  <view class="title">和过去的自己比</view>
+  <view class="lead">选同一个动作，上传两段训练视频。尽量用相同器械、机位和相近重量。</view>
+
+  <view class="card">
+    <view class="pick-label">训练动作</view>
+    <view class="chips">
+      <text
+        class="chip {{action === item.key ? 'on' : ''}}"
+        wx:for="{{actions}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="chooseAction"
+      >{{item.name}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="pick-label">训练视频</view>
+    <view class="slot" bindtap="pickBefore">
+      <view class="slot-main">
+        <text class="slot-title">之前的视频</text>
+        <text class="slot-sub">{{before ? '已选择 · 点击重选' : '选择视频'}}</text>
+      </view>
+      <text class="slot-arrow">＋</text>
+    </view>
+    <view class="slot" bindtap="pickAfter">
+      <view class="slot-main">
+        <text class="slot-title">现在的视频</text>
+        <text class="slot-sub">{{after ? '已选择 · 点击重选' : '选择视频'}}</text>
+      </view>
+      <text class="slot-arrow">＋</text>
+    </view>
+    <view class="hint">两段各 5–15 秒，完整拍到至少一次动作。</view>
+  </view>
+
+  <view class="btn" bindtap="start" disabled="{{busy}}">{{busy ? step : '开始 AI 对比'}}</view>
+  <view class="progress" wx:if="{{busy}}">
+    <view class="bar" style="width: {{percent}}%"></view>
+  </view>
+  <view class="error" wx:if="{{error}}">{{error}}</view>
+
+  <block wx:if="{{result}}">
+    <view class="verdict">
+      <text class="verdict-line">{{result.verdict_line}}</text>
+      <text class="verdict-title">{{result.headline}}</text>
+      <text class="verdict-sub">{{result.summary}}</text>
+    </view>
+
+    <view class="counts">
+      <view class="count"><text class="count-n">{{result.counts.improved}}</text><text class="count-k">改善</text></view>
+      <view class="count"><text class="count-n">{{result.counts.kept}}</text><text class="count-k">保持</text></view>
+      <view class="count"><text class="count-n">{{result.counts.regressed}}</text><text class="count-k">退步</text></view>
+      <view class="count"><text class="count-n">{{result.counts.unknown}}</text><text class="count-k">待确认</text></view>
+    </view>
+
+    <view class="section">各项变化</view>
+    <view class="card">
+      <view class="dim" wx:for="{{result.dimensions}}" wx:key="label">
+        <view class="dim-head">
+          <text class="dim-name">{{item.short}}</text>
+          <text class="dim-verdict v-{{item.verdict}}">{{item.verdict}}</text>
+        </view>
+        <view class="dim-body">
+          <text class="dim-before">之前 {{item.before_value || item.before}}</text>
+          <text class="dim-arrow">→</text>
+          <text class="dim-after">现在 {{item.after_value || item.after}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="section">关键帧对比</view>
+    <view class="card">
+      <canvas type="2d" id="kf" class="kf-canvas"></canvas>
+      <view class="phases">
+        <text
+          class="phase {{phase === index ? 'on' : ''}}"
+          wx:for="{{phaseLabels}}"
+          wx:key="*this"
+          data-i="{{index}}"
+          bindtap="setPhase"
+        >{{item}}</text>
+      </view>
+      <view class="hint">关键帧为姿态示意，不是真实人体测量。</view>
+    </view>
+
+    <view class="conclusion">
+      <view class="k">下次只专注一件事</view>
+      <view class="t">{{result.next_goal}}</view>
+    </view>
+
+    <view class="foot">结论基于两次可比较的视频证据，不代表力量或肌肉增长。</view>
+  </block>
+</view>

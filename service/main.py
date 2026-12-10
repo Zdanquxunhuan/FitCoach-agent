@@ -20,10 +20,12 @@ import cv2
 import mediapipe as mp
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel
 from fastapi.responses import FileResponse
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
+from . import compare as compare_module
 from . import report as report_builder
 
 MODEL = os.environ.get(
@@ -38,7 +40,15 @@ R_SHOULDER, R_ELBOW, R_WRIST = 12, 14, 16
 L_HIP, R_HIP = 23, 24
 NOSE = 0
 
+class CompareRequest(BaseModel):
+    before_id: str
+    after_id: str
+
+
 app = FastAPI(title="FitCoach analysis", version=ENGINE)
+
+# 分析结果缓存：小程序分两次上传后，用 id 来对比（1 小时过期）
+ANALYSES: dict[str, tuple[float, dict]] = {}
 
 
 def angle_at(a, b, c):
@@ -145,6 +155,7 @@ def analyze(path: str, action: str) -> dict[str, Any]:
                 "wxr": round(pts[R_WRIST][0] / width, 4),
                 "wyr": round(pts[R_WRIST][1] / height, 4),
                 "head": head_angle,
+                "pts": pts,
                 "vis_l": min(vis[L_SHOULDER], vis[L_ELBOW], vis[L_WRIST]),
                 "vis_r": min(vis[R_SHOULDER], vis[R_ELBOW], vis[R_WRIST]),
             }
@@ -216,6 +227,29 @@ def analyze(path: str, action: str) -> dict[str, Any]:
         shoulder_swing = float(np.mean(swings)) if swings else 0.0
 
     duration = round(len(rows) / fps, 2)
+
+    # 关键帧：取第一次重复的底部、顶部、回放中点，归一化后给前端画骨架对比
+    keyframes = {}
+    if reps:
+        r0 = reps[0]
+        i_mid = r0["i0"] + max(1, (r0["i1"] - r0["i0"]) // 2)
+
+        def _norm(idx: int):
+            if idx < 0 or idx >= len(rows):
+                return None
+            pts = rows[idx]["pts"]
+            sh = ((pts[L_SHOULDER][0] + pts[R_SHOULDER][0]) / 2,
+                  (pts[L_SHOULDER][1] + pts[R_SHOULDER][1]) / 2)
+            hp = ((pts[L_HIP][0] + pts[R_HIP][0]) / 2,
+                  (pts[L_HIP][1] + pts[R_HIP][1]) / 2)
+            torso = ((sh[0] - hp[0]) ** 2 + (sh[1] - hp[1]) ** 2) ** 0.5 or 1.0
+            return [[round((p[0] - hp[0]) / torso, 3), round((p[1] - hp[1]) / torso, 3)] for p in pts]
+
+        keyframes = {
+            "start": _norm(r0["i0"]),
+            "peak": _norm(min(r0["i1"], len(rows) - 1)),
+            "release": _norm(min(i_mid, len(rows) - 1)),
+        }
     # 手部行程方向：弯举手往上走（纵向），划船手往身体走（横向）。
     def _travel(key: str) -> tuple[float, float]:
         xs = [r["wx" + side_key] for r in rows]
@@ -273,6 +307,7 @@ def analyze(path: str, action: str) -> dict[str, Any]:
             "reference": {"bottom_max": 15, "top_min": 130, "rom": REFERENCE_ROM},
         },
         "report": coach,
+        "keyframes": keyframes,
         "timing_ms": {"pose": round(pose_ms), "total": round((time.perf_counter() - t_start) * 1000)},
     }
 
@@ -297,6 +332,54 @@ def _action_mismatch(action: str, vertical_ratio: float, shoulder_swing: float) 
             "message": "这条视频的手部轨迹更像纵向抬起（弯举），不像划船。如果选错了动作，请重新选择后再分析一次。",
         }
     return None
+
+
+@app.post("/api/v1/compare_ids")
+async def compare_by_ids(req: CompareRequest):
+    """动作进化：用两次分析的 id 直接对比。
+
+    wx.uploadFile 一次只能传一个文件，所以小程序先分别分析两段视频拿到 id，
+    再调这个接口做对比。
+    """
+    now = time.time()
+    for key in [k for k, v in ANALYSES.items() if now - v[0] > 3600]:
+        ANALYSES.pop(key, None)
+
+    before = ANALYSES.get(req.before_id)
+    after = ANALYSES.get(req.after_id)
+    if not before or not after:
+        raise HTTPException(status_code=404, detail="分析记录已过期，请重新上传")
+
+    result = compare_module.compare(before[1], after[1])
+    return result
+
+
+@app.post("/api/v1/compare")
+async def compare_two(
+    before: UploadFile = File(...),
+    after: UploadFile = File(...),
+    action: str = Form("row"),
+):
+    """动作进化：同一动作的两段视频，逐维度对比。"""
+    tmp_dir = tempfile.mkdtemp(prefix="fitcoach-cmp-")
+    try:
+        reports = []
+        for tag, upload in (("before", before), ("after", after)):
+            suffix = os.path.splitext(upload.filename or "v.mp4")[1] or ".mp4"
+            path = os.path.join(tmp_dir, tag + suffix)
+            with open(path, "wb") as fh:
+                shutil.copyfileobj(upload.file, fh)
+            reports.append(analyze(path, action))
+        result = compare_module.compare(reports[0], reports[1])
+        counts = result["counts"]
+        print(
+            "[compare] %s improved=%d kept=%d regressed=%d"
+            % (action, counts["improved"], counts["kept"], counts["regressed"]),
+            flush=True,
+        )
+        return result
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 @app.get("/api/v1/media/{name}")
@@ -340,6 +423,9 @@ async def create_analysis(file: UploadFile = File(...), action: str = Form("curl
             flush=True,
         )
         result["video"]["bytes"] = size
+        ANALYSES[result["analysis_id"]] = (time.time(), result)
+        if len(ANALYSES) > 40:
+            ANALYSES.pop(next(iter(ANALYSES)))
         result["video"]["md5"] = digest
         return result
     finally:

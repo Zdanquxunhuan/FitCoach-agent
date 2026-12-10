@@ -39,6 +39,15 @@
     </view>
   </view>
 
+  <view class="entry" bindtap="goCompare">
+    <view class="entry-main">
+      <text class="entry-tag">新功能 · 前后对比</text>
+      <text class="entry-title">动作进化</text>
+      <text class="entry-sub">上传两次训练，看看哪些动作细节进步了</text>
+    </view>
+    <text class="entry-arrow">→</text>
+  </view>
+
   <view class="btn" bindtap="pick" disabled="{{busy}}">选择视频</view>
 
   <view class="progress" wx:if="{{busy}}">

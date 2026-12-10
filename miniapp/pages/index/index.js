@@ -33,6 +33,10 @@ Page({
     });
   },
 
+  goCompare() {
+    wx.navigateTo({ url: "/pages/compare/compare" });
+  },
+
   chooseAction(e) {
     this.setData({ action: e.currentTarget.dataset.action });
   },

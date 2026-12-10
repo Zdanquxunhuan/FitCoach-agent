@@ -409,3 +409,102 @@ view, text { box-sizing: border-box; }
   background: #eef7f2;
   border-radius: 12rpx;
 }
+
+/* 对比页 */
+.chips { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.chip {
+  font-size: 24rpx;
+  padding: 12rpx 20rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 999rpx;
+  color: var(--sub);
+  background: var(--paper);
+}
+.chip.on {
+  background: var(--action);
+  color: #1f4038;
+  border-color: #659780;
+  font-weight: 650;
+}
+.pick-label { font-size: 26rpx; font-weight: 650; margin-bottom: 16rpx; }
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx;
+  border: 1rpx dashed var(--line);
+  border-radius: 16rpx;
+  margin-bottom: 14rpx;
+  background: #fbfefc;
+}
+.slot-main { flex: 1; }
+.slot-title { font-size: 27rpx; font-weight: 600; display: block; }
+.slot-sub { font-size: 22rpx; color: #93a8a0; display: block; margin-top: 2rpx; }
+.slot-arrow { font-size: 34rpx; color: #b9d3c7; }
+.hint { font-size: 22rpx; color: #93a8a0; line-height: 1.6; }
+
+.verdict {
+  background: #e7f0ec;
+  border-radius: 18rpx;
+  padding: 30rpx;
+  margin-top: 24rpx;
+}
+.verdict-line { font-size: 22rpx; letter-spacing: 2rpx; color: #3d554d; font-weight: 650; display: block; }
+.verdict-title { font-size: 42rpx; font-weight: 740; letter-spacing: -1.5rpx; display: block; margin: 8rpx 0 6rpx; }
+.verdict-sub { font-size: 24rpx; color: #4f6f64; display: block; }
+
+.counts { display: flex; gap: 12rpx; margin-top: 16rpx; }
+.count {
+  flex: 1;
+  background: var(--paper);
+  border: 1rpx solid var(--line);
+  border-radius: 14rpx;
+  padding: 16rpx 0;
+  text-align: center;
+}
+.count-n { font-family: "IBM Plex Mono", Consolas, monospace; font-size: 34rpx; font-weight: 700; display: block; }
+.count-k { font-size: 21rpx; color: #93a8a0; display: block; margin-top: 2rpx; }
+
+.dim { padding: 20rpx 0; border-bottom: 1rpx solid var(--line); }
+.dim:last-child { border-bottom: none; }
+.dim-head { display: flex; justify-content: space-between; align-items: center; }
+.dim-name { font-size: 28rpx; font-weight: 600; }
+.dim-verdict { font-size: 22rpx; font-weight: 650; padding: 4rpx 14rpx; border-radius: 8rpx; }
+.v-改善 { background: #e6f6ec; color: #14804a; }
+.v-保持 { background: #f1f2f4; color: #6b737c; }
+.v-退步 { background: #fdeceb; color: #c4342a; }
+.v-待确认 { background: #f7f8fa; color: #93a8a0; }
+.dim-body { display: flex; gap: 10rpx; align-items: baseline; margin-top: 8rpx; font-size: 24rpx; color: var(--sub); }
+.dim-arrow { color: #b9d3c7; }
+.dim-after { color: var(--ink); }
+
+.kf-canvas { width: 100%; height: 400rpx; display: block; background: #eef7f2; border-radius: 12rpx; }
+.phases { display: flex; gap: 12rpx; margin-top: 14rpx; }
+.phase {
+  flex: 1;
+  text-align: center;
+  font-size: 24rpx;
+  padding: 14rpx 0;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  color: var(--sub);
+  background: var(--paper);
+}
+.phase.on { background: var(--action); color: #1f4038; font-weight: 650; border-color: #659780; }
+
+/* 动作进化入口 */
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 22rpx;
+  padding: 26rpx;
+  border-radius: 18rpx;
+  background: #e7f0ec;
+}
+.entry-main { flex: 1; }
+.entry-tag { font-size: 20rpx; letter-spacing: 1rpx; color: #3d554d; display: block; }
+.entry-title { font-size: 32rpx; font-weight: 700; display: block; margin: 4rpx 0 2rpx; }
+.entry-sub { font-size: 22rpx; color: #4f6f64; display: block; }
+.entry-arrow { font-size: 32rpx; color: #4f6f64; }
