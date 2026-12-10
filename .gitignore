@@ -41,3 +41,5 @@ dist/
 .DS_Store
 frames/
 analysis/
+web/public/wasm/
+web/public/models/

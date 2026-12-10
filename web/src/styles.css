@@ -1,0 +1,114 @@
+:root {
+  color-scheme: light;
+  --ink: #16181c;
+  --ink-2: #5a6169;
+  --line: #e3e6ea;
+  --bg: #f6f7f9;
+  --panel: #fff;
+  --accent: #1f6feb;
+  --ok: #14804a;
+  --bad: #c4342a;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.55 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+
+h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; margin: 0 0 14px; }
+h3 { font-size: 13px; color: var(--ink-2); margin: 20px 0 8px; font-weight: 600; }
+.sub { color: var(--ink-2); margin: 0 0 20px; font-size: 13.5px; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.pick {
+  display: block;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ink-2);
+  margin-bottom: 14px;
+}
+.pick input { display: none; }
+.pick:hover { border-color: #c9ced6; }
+
+.preview {
+  display: block;
+  width: 180px;
+  border-radius: 8px;
+  background: #000;
+  margin-bottom: 14px;
+}
+
+.row { display: flex; gap: 10px; align-items: center; }
+
+button {
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+
+.bar {
+  height: 4px;
+  background: var(--line);
+  border-radius: 999px;
+  margin: 16px 0 8px;
+  overflow: hidden;
+}
+.bar > div { height: 100%; background: var(--accent); transition: width .12s linear; }
+
+.status { margin: 0; font-size: 13px; color: var(--ink-2); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.grid div {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.grid dt { font-size: 11.5px; color: var(--ink-2); }
+.grid dd {
+  margin: 2px 0 0;
+  font-family: ui-monospace, "Cascadia Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+}
+
+.checks { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+.checks li { padding: 3px 0; }
+.checks .ok span { color: var(--ok); }
+.checks .bad span { color: var(--bad); }
+.checks .bad { color: var(--bad); }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--ink-2); font-size: 12px; }
+td { font-family: ui-monospace, "Cascadia Mono", monospace; font-variant-numeric: tabular-nums; }
