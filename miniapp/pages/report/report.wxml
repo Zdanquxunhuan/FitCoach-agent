@@ -34,7 +34,7 @@
   <block wx:if="{{demoReady}}">
     <view class="section">动作示范</view>
     <view class="card demo-card">
-      <canvas type="2d" id="demoCanvas" class="demo-canvas"></canvas>
+      <canvas type="2d" id="demoCanvas" class="demo-canvas" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" disable-scroll="true"></canvas>
       <view class="demo-foot">
         <text class="demo-credit">{{demoCredit}}</text>
         <text class="demo-tag">侧面视角</text>

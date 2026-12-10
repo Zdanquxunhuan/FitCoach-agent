@@ -1,5 +1,5 @@
 const app = getApp();
-const demo3d = require("../../utils/demo3d");
+const scene3d = require("../../utils/scene3d");
 
 const GRADE_CLASS = {
   良好: "good",
@@ -23,7 +23,7 @@ Page({
     strengths: [],
     limitations: [],
     demoReady: false,
-    demoCredit: "示范动画 · 程序生成",
+    demoCredit: "示范动画 · 可拖动旋转",
   },
 
   onLoad() {
@@ -33,9 +33,11 @@ Page({
       return;
     }
     const r = payload.report;
-    // 老版本报告没有 action 字段，用中文名兜底
     // 中文名最可靠：老报告没有 action 字段时也能对上
     this.action = ACTION_KEYS[r.action_name] || payload.action || "curl_barbell";
+    this.scene = scene3d.createScene(this.action);
+    this.yaw = 0.42;
+    this.drag = null;
     this.setData({
       r,
       checks: (r.checks || []).map((c) => ({ ...c, gradeClass: GRADE_CLASS[c.grade] || "unknown" })),
@@ -90,10 +92,31 @@ Page({
       if (!this.playing || !this.ctx) return;
       if (!start) start = ts;
       const phase = ((ts - start) % cycle) / cycle;
-      demo3d.drawFrame(this.ctx, this.w, this.h, phase, this.action);
+      this.scene.draw(this.ctx, this.w, this.h, {
+        t: phase,
+        yaw: this.yaw,
+        pitch: 0.16,
+        muscles: true,
+      });
       this.canvas.requestAnimationFrame(tick);
     };
     this.canvas.requestAnimationFrame(tick);
+  },
+
+  onTouchStart(e) {
+    const t = e.touches && e.touches[0];
+    this.drag = t ? t.clientX : null;
+  },
+
+  onTouchMove(e) {
+    const t = e.touches && e.touches[0];
+    if (!t || this.drag == null) return;
+    this.yaw += (t.clientX - this.drag) * 0.012;
+    this.drag = t.clientX;
+  },
+
+  onTouchEnd() {
+    this.drag = null;
   },
 
   again() {
