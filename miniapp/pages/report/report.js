@@ -1,13 +1,20 @@
 const app = getApp();
 const scene3d = require("../../utils/scene3d");
 
-// 划船示范：三段内置视频（后侧 / 正侧 / 前侧），运行时写到本地文件再喂给 <video>
+// 示范视频：划船与高位下拉各三段（后侧 / 正侧 / 前侧），运行时写到本地文件再喂给 <video>
 const DEMO_B64 = {
   row_back: require("../../assets/demo_row_back.js"),
   row_side: require("../../assets/demo_row_side.js"),
   row_front: require("../../assets/demo_row_front.js"),
+  pulldown_back: require("../../assets/demo_pulldown_back.js"),
+  pulldown_side: require("../../assets/demo_pulldown_side.js"),
+  pulldown_front: require("../../assets/demo_pulldown_front.js"),
 };
-const ANGLE_ORDER = ["row_back", "row_side", "row_front"];
+const DEMO_SETS = {
+  row: ["row_back", "row_side", "row_front"],
+  pulldown: ["pulldown_back", "pulldown_side", "pulldown_front"],
+};
+const ANGLE_LABELS = ["后侧面", "正侧面", "前侧面"];
 
 const GRADE_CLASS = {
   良好: "good",
@@ -32,8 +39,9 @@ Page({
     strengths: [],
     limitations: [],
     demoReady: false,
-    isRow: false,
+    isVideoDemo: false,
     angle: 1,
+    angleLabels: ANGLE_LABELS,
     demoVideo: "",
     demoCredit: "",
     demoNote: "",
@@ -48,23 +56,22 @@ Page({
     const r = payload.report;
     // 中文名最可靠：老报告没有 action 字段时也能对上
     this.action = ACTION_KEYS[r.action_name] || payload.action || "curl_barbell";
-    const isRow = this.action === "row";
-    const noDemo = this.action === "pulldown";
+    this.demoKeys = DEMO_SETS[this.action] || null;
+    const isVideoDemo = !!this.demoKeys;
 
     this.setData({
       r,
-      isRow,
-      demoCredit: isRow ? "三视角示范 · 内置素材" : "示范动画 · 可拖动旋转",
-      demoNote: noDemo ? "高位下拉的示范视频还在制作中，先用右侧指标和诊断。" : "",
+      isVideoDemo,
+      demoCredit: isVideoDemo ? "三视角示范 · 内置素材" : "示范动画 · 可拖动旋转",
       checks: (r.checks || []).map((c) => ({ ...c, gradeClass: GRADE_CLASS[c.grade] || "unknown" })),
       issues: r.issues || [],
       strengths: r.strengths || [],
       limitations: r.limitations || [],
     });
 
-    if (isRow) {
-      this.prepareRowVideo(1);
-    } else if (!noDemo) {
+    if (isVideoDemo) {
+      this.prepareDemoVideo(1);
+    } else {
       this.scene = scene3d.createScene(this.action);
       this.yaw = 0.42;
       this.drag = null;
@@ -74,7 +81,7 @@ Page({
   onReady() {
     this.setData({ demoReady: true }, () => {
       wx.nextTick(() => {
-        if (this.data.isRow || this.data.demoNote) return;
+        if (this.data.isVideoDemo) return;
         this.initCanvas();
       });
     });
@@ -85,8 +92,9 @@ Page({
   },
 
   /** 把内置的 base64 视频写到本地文件，再交给 <video> 播放 */
-  prepareRowVideo(index) {
-    const key = ANGLE_ORDER[index];
+  prepareDemoVideo(index) {
+    const keys = this.demoKeys || DEMO_SETS.row;
+    const key = keys[index];
     const path = `${wx.env.USER_DATA_PATH}/${key}.mp4`;
     const fs = wx.getFileSystemManager();
     try {
@@ -106,7 +114,7 @@ Page({
 
   setAngle(e) {
     const i = Number(e.currentTarget.dataset.i);
-    this.prepareRowVideo(i);
+    this.prepareDemoVideo(i);
   },
 
   initCanvas() {
