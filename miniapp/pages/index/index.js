@@ -1,7 +1,7 @@
 const app = getApp();
 
 // 上传前把视频压到 720p / ~1.2Mbps：4G 上传几十兆的原始视频基本必挂
-const COMPRESS = { bitrate: 1200, fps: 24, resolution: 0.6 };
+const COMPRESS = { bitrate: 600, fps: 20, resolution: 0.4 };
 
 Page({
   data: {
@@ -83,9 +83,11 @@ Page({
       resolution: COMPRESS.resolution,
       success: (r) => {
         const out = r.tempFilePath || path;
-        this.setData({ status: "压缩完成，准备上传…" });
-        // 压缩结果拿不到 size 时按文件名占位
-        this.upload(out, 0);
+        wx.getFileInfo({
+          filePath: out,
+          success: (info) => this.upload(out, info.size || 0),
+          fail: () => this.upload(out, 0),
+        });
       },
       fail: () => {
         // 部分机型/基础库不支持压缩，退化为直传

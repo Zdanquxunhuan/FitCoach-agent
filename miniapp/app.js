@@ -1,6 +1,6 @@
 App({
   globalData: {
-    defaultApiBase: "https://strong-bobcats-cheat.loca.lt",
+    defaultApiBase: "https://champagne-capture-favorites-cms.trycloudflare.com",
   },
 
   /** 接口地址：优先用本地设置里改过的，其次是默认值 */
