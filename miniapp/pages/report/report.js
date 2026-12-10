@@ -34,8 +34,8 @@ Page({
     }
     const r = payload.report;
     // 老版本报告没有 action 字段，用中文名兜底
-    this.action =
-      payload.action || ACTION_KEYS[r.action_name] || "curl_barbell";
+    // 中文名最可靠：老报告没有 action 字段时也能对上
+    this.action = ACTION_KEYS[r.action_name] || payload.action || "curl_barbell";
     this.setData({
       r,
       checks: (r.checks || []).map((c) => ({ ...c, gradeClass: GRADE_CLASS[c.grade] || "unknown" })),
