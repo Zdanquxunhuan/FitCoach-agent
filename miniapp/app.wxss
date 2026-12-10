@@ -398,3 +398,14 @@ view, text { box-sizing: border-box; }
   color: #93a8a0;
   text-align: center;
 }
+
+/* 示范占位 */
+.demo-empty {
+  padding: 40rpx 24rpx;
+  text-align: center;
+  font-size: 25rpx;
+  color: #93a8a0;
+  line-height: 1.7;
+  background: #eef7f2;
+  border-radius: 12rpx;
+}

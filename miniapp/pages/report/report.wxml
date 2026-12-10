@@ -62,7 +62,10 @@
 
   <block wx:if="{{demoReady && !isRow}}">
     <view class="section">动作示范</view>
-    <view class="card demo-card">
+    <view class="card demo-card" wx:if="{{demoNote}}">
+      <view class="demo-empty">{{demoNote}}</view>
+    </view>
+    <view class="card demo-card" wx:else>
       <canvas type="2d" id="demoCanvas" class="demo-canvas" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" disable-scroll="true"></canvas>
       <view class="demo-foot">
         <text class="demo-credit">{{demoCredit}}</text>

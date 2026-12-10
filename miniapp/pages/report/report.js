@@ -36,6 +36,7 @@ Page({
     angle: 1,
     demoVideo: "",
     demoCredit: "",
+    demoNote: "",
   },
 
   onLoad() {
@@ -48,11 +49,13 @@ Page({
     // 中文名最可靠：老报告没有 action 字段时也能对上
     this.action = ACTION_KEYS[r.action_name] || payload.action || "curl_barbell";
     const isRow = this.action === "row";
+    const noDemo = this.action === "pulldown";
 
     this.setData({
       r,
       isRow,
       demoCredit: isRow ? "三视角示范 · 内置素材" : "示范动画 · 可拖动旋转",
+      demoNote: noDemo ? "高位下拉的示范视频还在制作中，先用右侧指标和诊断。" : "",
       checks: (r.checks || []).map((c) => ({ ...c, gradeClass: GRADE_CLASS[c.grade] || "unknown" })),
       issues: r.issues || [],
       strengths: r.strengths || [],
@@ -61,7 +64,7 @@ Page({
 
     if (isRow) {
       this.prepareRowVideo(1);
-    } else {
+    } else if (!noDemo) {
       this.scene = scene3d.createScene(this.action);
       this.yaw = 0.42;
       this.drag = null;
@@ -71,7 +74,7 @@ Page({
   onReady() {
     this.setData({ demoReady: true }, () => {
       wx.nextTick(() => {
-        if (this.data.isRow) return;
+        if (this.data.isRow || this.data.demoNote) return;
         this.initCanvas();
       });
     });
