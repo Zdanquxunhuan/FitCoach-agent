@@ -1,6 +1,14 @@
 const app = getApp();
 const scene3d = require("../../utils/scene3d");
 
+// 划船示范：三段内置视频（后侧 / 正侧 / 前侧），运行时写到本地文件再喂给 <video>
+const DEMO_B64 = {
+  row_back: require("../../assets/demo_row_back.js"),
+  row_side: require("../../assets/demo_row_side.js"),
+  row_front: require("../../assets/demo_row_front.js"),
+};
+const ANGLE_ORDER = ["row_back", "row_side", "row_front"];
+
 const GRADE_CLASS = {
   良好: "good",
   较好: "good",
@@ -23,7 +31,10 @@ Page({
     strengths: [],
     limitations: [],
     demoReady: false,
-    demoCredit: "示范动画 · 可拖动旋转",
+    isRow: false,
+    angle: 1,
+    demoVideo: "",
+    demoCredit: "",
   },
 
   onLoad() {
@@ -35,27 +46,63 @@ Page({
     const r = payload.report;
     // 中文名最可靠：老报告没有 action 字段时也能对上
     this.action = ACTION_KEYS[r.action_name] || payload.action || "curl_barbell";
-    this.scene = scene3d.createScene(this.action);
-    this.yaw = 0.42;
-    this.drag = null;
+    const isRow = this.action === "row";
+
     this.setData({
       r,
+      isRow,
+      demoCredit: isRow ? "三视角示范 · 内置素材" : "示范动画 · 可拖动旋转",
       checks: (r.checks || []).map((c) => ({ ...c, gradeClass: GRADE_CLASS[c.grade] || "unknown" })),
       issues: r.issues || [],
       strengths: r.strengths || [],
       limitations: r.limitations || [],
     });
+
+    if (isRow) {
+      this.prepareRowVideo(1);
+    } else {
+      this.scene = scene3d.createScene(this.action);
+      this.yaw = 0.42;
+      this.drag = null;
+    }
   },
 
   onReady() {
-    // 先让 canvas 渲染出来，再去取节点；wx:if 未渲染时选择器查不到
     this.setData({ demoReady: true }, () => {
-      wx.nextTick(() => this.initCanvas());
+      wx.nextTick(() => {
+        if (this.data.isRow) return;
+        this.initCanvas();
+      });
     });
   },
 
   onUnload() {
     this.playing = false;
+  },
+
+  /** 把内置的 base64 视频写到本地文件，再交给 <video> 播放 */
+  prepareRowVideo(index) {
+    const key = ANGLE_ORDER[index];
+    const path = `${wx.env.USER_DATA_PATH}/${key}.mp4`;
+    const fs = wx.getFileSystemManager();
+    try {
+      fs.accessSync(path);
+      this.setData({ angle: index, demoVideo: path });
+      return;
+    } catch (e) {
+      // 还没有就写一份
+    }
+    try {
+      fs.writeFileSync(path, DEMO_B64[key], "base64");
+      this.setData({ angle: index, demoVideo: path });
+    } catch (err) {
+      this.setData({ demoCredit: "示范视频加载失败：" + (err.errMsg || "未知错误") });
+    }
+  },
+
+  setAngle(e) {
+    const i = Number(e.currentTarget.dataset.i);
+    this.prepareRowVideo(i);
   },
 
   initCanvas() {
@@ -83,8 +130,8 @@ Page({
   },
 
   startLoop() {
-    if (!this.canvas) return;
-    const cycle = 2600; // 一次完整动作的毫秒数
+    if (!this.canvas || !this.scene) return;
+    const cycle = 2600;
     let start = 0;
     this.playing = true;
 

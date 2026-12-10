@@ -31,13 +31,42 @@
     </view>
   </view>
 
-  <block wx:if="{{demoReady}}">
+  <block wx:if="{{demoReady && isRow}}">
+    <view class="section">动作示范</view>
+    <view class="card demo-card">
+      <video
+        wx:if="{{demoVideo}}"
+        class="demo-video"
+        src="{{demoVideo}}"
+        autoplay
+        loop
+        muted
+        object-fit="contain"
+        show-center-play-btn="{{false}}"
+        show-fullscreen-btn="{{false}}"
+        show-play-btn="{{false}}"
+        controls="{{false}}"
+        background-color="#242529"
+      ></video>
+      <view class="angles">
+        <text class="angle {{angle === 0 ? 'on' : ''}}" data-i="0" bindtap="setAngle">后侧面</text>
+        <text class="angle {{angle === 1 ? 'on' : ''}}" data-i="1" bindtap="setAngle">正侧面</text>
+        <text class="angle {{angle === 2 ? 'on' : ''}}" data-i="2" bindtap="setAngle">前侧面</text>
+      </view>
+      <view class="demo-foot">
+        <text class="demo-credit">{{demoCredit}}</text>
+        <text class="demo-tag">插画补帧</text>
+      </view>
+    </view>
+  </block>
+
+  <block wx:if="{{demoReady && !isRow}}">
     <view class="section">动作示范</view>
     <view class="card demo-card">
       <canvas type="2d" id="demoCanvas" class="demo-canvas" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" disable-scroll="true"></canvas>
       <view class="demo-foot">
         <text class="demo-credit">{{demoCredit}}</text>
-        <text class="demo-tag">侧面视角</text>
+        <text class="demo-tag">可拖动旋转</text>
       </view>
     </view>
   </block>

@@ -20,6 +20,7 @@ import cv2
 import mediapipe as mp
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
@@ -295,6 +296,16 @@ def _action_mismatch(action: str, vertical_ratio: float, shoulder_swing: float) 
             "message": "这条视频的手部轨迹更像纵向抬起（弯举），不像划船。如果选错了动作，请重新选择后再分析一次。",
         }
     return None
+
+
+@app.get("/api/v1/media/{name}")
+def get_media(name: str):
+    """动作示范视频（内置素材，按角度分文件）"""
+    safe = os.path.basename(name)
+    path = os.path.join(os.path.dirname(__file__), "media", safe)
+    if not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="没有这个素材")
+    return FileResponse(path, media_type="video/mp4")
 
 
 @app.get("/api/v1/demos/{action}")
