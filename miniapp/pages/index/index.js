@@ -6,6 +6,11 @@ Page({
     percent: 0,
     status: "",
     error: "",
+    action: "curl",
+  },
+
+  chooseAction(e) {
+    this.setData({ action: e.currentTarget.dataset.action });
   },
 
   pick() {
@@ -40,7 +45,7 @@ Page({
       url: app.globalData.apiBase + "/api/v1/analyses",
       filePath: path,
       name: "file",
-      formData: { action: "curl" },
+      formData: { action: this.data.action },
       success: (res) => {
         let data = null;
         try {

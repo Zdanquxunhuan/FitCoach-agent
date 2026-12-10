@@ -5,6 +5,23 @@
   </view>
 
   <view class="card">
+    <view class="pick-label">这次练的是什么</view>
+    <view class="seg">
+      <view
+        class="seg-item {{action === 'curl' ? 'on' : ''}}"
+        data-action="curl"
+        bindtap="chooseAction"
+      >弯举</view>
+      <view
+        class="seg-item {{action === 'row' ? 'on' : ''}}"
+        data-action="row"
+        bindtap="chooseAction"
+      >划船</view>
+    </view>
+    <view class="pick-hint">选对动作才会用对标准，用错标准得出的结论没有意义。</view>
+  </view>
+
+  <view class="card">
     <view class="btn" bindtap="pick" disabled="{{busy}}">选择视频并分析</view>
 
     <view class="progress" wx:if="{{busy}}">

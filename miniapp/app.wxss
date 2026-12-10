@@ -190,3 +190,28 @@ page {
 .card.final { background: #101418; border-color: #101418; }
 .final-title { font-size: 22rpx; letter-spacing: 2rpx; color: #8b96a3; margin-bottom: 12rpx; }
 .final-body { font-size: 30rpx; line-height: 1.65; color: #f4f6f8; }
+
+/* 动作选择 */
+.pick-label { font-size: 28rpx; font-weight: 600; margin-bottom: 18rpx; }
+.seg {
+  display: flex;
+  background: #f1f2f4;
+  border-radius: 14rpx;
+  padding: 6rpx;
+  margin-bottom: 16rpx;
+}
+.seg-item {
+  flex: 1;
+  text-align: center;
+  font-size: 28rpx;
+  padding: 18rpx 0;
+  border-radius: 10rpx;
+  color: #5a6169;
+}
+.seg-item.on {
+  background: #fff;
+  color: #16181c;
+  font-weight: 600;
+  box-shadow: 0 2rpx 8rpx rgba(0,0,0,.08);
+}
+.pick-hint { font-size: 22rpx; color: #8a929b; line-height: 1.6; }
