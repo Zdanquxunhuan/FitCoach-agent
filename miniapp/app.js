@@ -2,6 +2,6 @@ App({
   globalData: {
     // 开发：本机服务，开发者工具里需要勾选「不校验合法域名」。
     // 上线：换成已备案的 https 域名。
-    apiBase: "http://192.168.23.48:8100", // 真机用电脑的局域网 IP；模拟器可用 127.0.0.1
+    apiBase: "https://busy-ravens-listen.loca.lt", // 公网隧道，手机 4G 也能访问
   },
 });

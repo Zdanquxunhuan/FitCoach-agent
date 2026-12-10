@@ -45,6 +45,7 @@ Page({
       url: app.globalData.apiBase + "/api/v1/analyses",
       filePath: path,
       name: "file",
+      header: { "bypass-tunnel-reminder": "true" },
       formData: { action: this.data.action },
       success: (res) => {
         let data = null;
