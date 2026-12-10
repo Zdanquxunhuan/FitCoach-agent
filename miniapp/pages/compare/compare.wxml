@@ -65,7 +65,7 @@
       <view class="dim" wx:for="{{result.dimensions}}" wx:key="label">
         <view class="dim-head">
           <text class="dim-name">{{item.short}}</text>
-          <text class="dim-verdict v-{{item.verdict}}">{{item.verdict}}</text>
+          <text class="dim-verdict {{item.vClass}}">{{item.verdict}}</text>
         </view>
         <view class="dim-body">
           <text class="dim-before">之前 {{item.before_value || item.before}}</text>

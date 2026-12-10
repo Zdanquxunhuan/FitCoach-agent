@@ -471,10 +471,10 @@ view, text { box-sizing: border-box; }
 .dim-head { display: flex; justify-content: space-between; align-items: center; }
 .dim-name { font-size: 28rpx; font-weight: 600; }
 .dim-verdict { font-size: 22rpx; font-weight: 650; padding: 4rpx 14rpx; border-radius: 8rpx; }
-.v-改善 { background: #e6f6ec; color: #14804a; }
-.v-保持 { background: #f1f2f4; color: #6b737c; }
-.v-退步 { background: #fdeceb; color: #c4342a; }
-.v-待确认 { background: #f7f8fa; color: #93a8a0; }
+.v-up { background: #e6f6ec; color: #14804a; }
+.v-keep { background: #f1f2f4; color: #6b737c; }
+.v-down { background: #fdeceb; color: #c4342a; }
+.v-unknown { background: #f7f8fa; color: #93a8a0; }
 .dim-body { display: flex; gap: 10rpx; align-items: baseline; margin-top: 8rpx; font-size: 24rpx; color: var(--sub); }
 .dim-arrow { color: #b9d3c7; }
 .dim-after { color: var(--ink); }

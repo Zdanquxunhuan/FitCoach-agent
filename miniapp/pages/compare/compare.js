@@ -6,6 +6,9 @@ const ACTIONS = [
   { key: "pulldown", name: "双臂独立式器械高位下拉" },
 ];
 
+// 判定文字 → ASCII 类名（WXSS 不接受中文选择器）
+const VERDICT_CLASS = { 改善: "v-up", 保持: "v-keep", 退步: "v-down", 待确认: "v-unknown" };
+
 // 与单次分析一致的压缩参数
 const COMPRESS = { bitrate: 600, fps: 20, resolution: 0.4 };
 
@@ -115,7 +118,10 @@ Page({
       this.setData({ step: "对比中…", percent: 85 });
       const cmp = await this.requestCompare(r1.analysis_id, r2.analysis_id);
 
-      this.setData({ busy: false, percent: 100, step: "", result: cmp });
+'      cmp.dimensions = (cmp.dimensions || []).map((d) =>
+        Object.assign({}, d, { vClass: VERDICT_CLASS[d.verdict] || "v-unknown" })
+      );
+      this.setData({ busy: false, percent: 100, step: "", result: cmp });'
       this.drawKeyframes();
     } catch (err) {
       this.setData({ busy: false, percent: 0, step: "", error: err.message || String(err) });
