@@ -1,42 +1,48 @@
+<view class="nav">
+  <text class="brand">FitCoach</text>
+  <text class="nav-action">＋ 新建复盘</text>
+</view>
+
 <view class="wrap">
-  <view class="title">拍一段，看看这组怎么样</view>
-  <view class="sub">
-    从相册选一段，或现场录一段（建议侧身、全身入镜、10–30 秒）。视频只用于本次分析，分析完成后立即删除，我们只保留关节坐标和指标。
-  </view>
+  <view class="kicker">训练复盘</view>
+  <view class="title">今天练什么</view>
+  <view class="lead">选一个动作，拍 10–30 秒。视频只用于这次分析，处理完就删。</view>
 
   <view class="card">
-    <view class="pick-label">这次练的是什么</view>
-    <view class="seg">
-      <view
-        class="seg-item {{action === 'curl_barbell' ? 'on' : ''}}"
-        data-action="curl_barbell"
-        bindtap="chooseAction"
-      >站姿弯举</view>
-      <view
-        class="seg-item {{action === 'curl_cable' ? 'on' : ''}}"
-        data-action="curl_cable"
-        bindtap="chooseAction"
-      >绳索弯举</view>
-      <view
-        class="seg-item {{action === 'row' ? 'on' : ''}}"
-        data-action="row"
-        bindtap="chooseAction"
-      >坐姿划船</view>
+    <view class="opt {{action === 'curl_barbell' ? 'on' : ''}}" data-action="curl_barbell" bindtap="chooseAction">
+      <view class="ring"></view>
+      <view class="body">
+        <b>站姿杠铃弯举</b>
+        <text>肱二头肌 · 侧身拍摄</text>
+      </view>
     </view>
-    <view class="pick-hint">选对动作才会用对标准。选错了会在报告顶部提示你。</view>
-  </view>
-
-  <view class="card">
-    <view class="btn" bindtap="pick" disabled="{{busy}}">选择视频并分析</view>
-
-    <view class="progress" wx:if="{{busy}}">
-      <view class="bar" style="width: {{percent}}%"></view>
+    <view class="opt {{action === 'curl_cable' ? 'on' : ''}}" data-action="curl_cable" bindtap="chooseAction">
+      <view class="ring"></view>
+      <view class="body">
+        <b>绳索弯举</b>
+        <text>肱二头肌 · 侧身拍摄</text>
+      </view>
     </view>
-    <view class="status">{{status}}</view>
+    <view class="opt {{action === 'row' ? 'on' : ''}}" data-action="row" bindtap="chooseAction">
+      <view class="ring"></view>
+      <view class="body">
+        <b>坐姿划船</b>
+        <text>背阔肌 · 侧身拍摄</text>
+      </view>
+    </view>
   </view>
 
-  <view class="card" wx:if="{{error}}">
-    <view class="headline">没能分析这段视频</view>
-    <view class="caveat">{{error}}</view>
+  <view class="btn" bindtap="pick" disabled="{{busy}}">选择视频</view>
+
+  <view class="progress" wx:if="{{busy}}">
+    <view class="bar" style="width: {{percent}}%"></view>
   </view>
+  <view class="status" wx:if="{{status}}">{{status}}</view>
+
+  <view class="error" wx:if="{{error}}">{{error}}</view>
+
+  <view class="scope" style="margin-top: 28rpx;">
+    <b>动作靠你自己选</b><br>选错了会在报告顶部提醒你，不会自动改判。
+  </view>
+  <view class="foot">参考值尚未经专业审核，结论为建议性质。</view>
 </view>

@@ -1,9 +1,9 @@
 const GRADE_CLASS = {
-    良好: "g-good",
-    较好: "g-ok",
-    待改善: "g-bad",
-    轻微问题: "g-minor",
-    待确认: "g-unknown",
+    良好: "good",
+    较好: "good",
+    待改善: "bad",
+    轻微问题: "warn",
+    待确认: "unknown",
   };
 
   Page({
@@ -26,7 +26,7 @@ const GRADE_CLASS = {
     const r = payload.report;
     this.setData({
       r,
-      checks: (r.checks || []).map((c) => ({ ...c, gradeClass: GRADE_CLASS[c.grade] || "g-unknown" })),
+      checks: (r.checks || []).map((c) => ({ ...c, gradeClass: GRADE_CLASS[c.grade] || "unknown" })),
       issues: r.issues || [],
       timeline: (r.timeline || []).filter((t) => t.t),
       strengths: r.strengths || [],

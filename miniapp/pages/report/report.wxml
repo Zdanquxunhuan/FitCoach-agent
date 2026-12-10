@@ -1,90 +1,82 @@
+<view class="nav" wx:if="{{r}}">
+  <text class="brand">FitCoach</text>
+  <text class="nav-action" bindtap="again">再分析一段</text>
+</view>
+
 <view class="wrap" wx:if="{{r}}">
-  <view class="hero">
-    <view class="eyebrow">{{r.action_en}}</view>
-    <view class="hero-title">{{r.action_name}}</view>
-    <view class="tags">
-      <text class="tag strong">{{r.verdict}}</text>
-      <text class="tag">完整周期 {{r.rep_count}} 次</text>
-      <text class="tag" wx:if="{{r.avg_rep_s}}">单次约 {{r.avg_rep_s}} 秒</text>
-    </view>
-    <view class="muscles">
-      主要训练：{{r.muscles.primary}} · 辅助：{{r.muscles.secondary}}
-    </view>
-  </view>
+  <view class="kicker">训练复盘 · {{r.action_name}}</view>
+  <view class="title">{{r.verdict}}</view>
+  <view class="lead">{{r.rep_count}} 次重复<text wx:if="{{r.avg_rep_s}}"> · 单次约 {{r.avg_rep_s}} 秒</text></view>
 
-  <view class="card">
-    <view class="section-title">综合评价</view>
-    <view class="body">{{r.summary}}</view>
-  </view>
+  <view class="error" wx:if="{{r.warning}}">{{r.warning.message}}</view>
 
-  <view class="card">
-    <view class="section-title">一、各项动作表现</view>
-    <view class="check" wx:for="{{checks}}" wx:key="label">
-      <view class="check-head">
-        <text class="check-label">{{item.label}}</text>
-        <text class="grade {{item.gradeClass}}">{{item.grade}}</text>
+  <block wx:if="{{issues.length}}">
+    <view class="focus">本组最值得回看</view>
+    <view class="finding">{{issues[0].title}}</view>
+
+    <view class="advice">
+      <b>下一组试试</b>
+      {{issues[0].advice}}
+    </view>
+  </block>
+
+  <view class="section">各项表现</view>
+  <view class="card" style="padding-top: 4rpx; padding-bottom: 4rpx;">
+    <view class="metric {{item.gradeClass}}" wx:for="{{checks}}" wx:key="label">
+      <view class="name">
+        <b>{{item.label}}</b>
+        <text>{{item.detail}}</text>
       </view>
-      <view class="check-detail">{{item.detail}}</view>
+      <text class="state">{{item.grade}}</text>
     </view>
   </view>
 
-  <view class="card" wx:if="{{timeline.length}}">
-    <view class="section-title">二、关键动作阶段</view>
-    <view class="tl" wx:for="{{timeline}}" wx:key="index">
-      <text class="tl-t">{{item.t}}s</text>
-      <view class="tl-body">
-        <text class="tl-stage">{{item.stage}}</text>
-        <text class="tl-note">{{item.note}}</text>
-      </view>
-    </view>
-  </view>
-
-  <view class="card" wx:if="{{issues.length}}">
-    <view class="section-title">三、需要改善的地方</view>
-    <view class="issue" wx:for="{{issues}}" wx:key="title">
-      <view class="issue-head">
-        <text class="issue-n">{{index < 9 ? '0' + (index + 1) : index + 1}}</text>
-        <text class="issue-title">{{item.title}}</text>
-        <text class="issue-pri {{item.priority === '优先改善' ? 'pri-high' : ''}}">{{item.priority}}</text>
-      </view>
-      <view class="issue-body">{{item.body}}</view>
-      <view class="issue-advice">建议：{{item.advice}}</view>
-    </view>
-  </view>
-
-  <view class="card" wx:if="{{strengths.length}}">
-    <view class="section-title">四、做得比较好的地方</view>
-    <view class="good" wx:for="{{strengths}}" wx:key="*this">· {{item}}</view>
-  </view>
-
-  <view class="card">
-    <view class="section-title">五、推荐节奏（增肌）</view>
-    <view class="tempo">
-      <view class="tempo-item" wx:for="{{tempo}}" wx:key="k">
-        <text class="tempo-k">{{item.k}}</text>
-        <text class="tempo-v">{{item.v}}</text>
+  <block wx:if="{{issues.length > 1}}">
+    <view class="section">还要注意</view>
+    <view class="card" style="padding-top: 4rpx; padding-bottom: 4rpx;">
+      <view class="issue {{item.priority === '优先改善' ? '' : 'low'}}" wx:for="{{issues}}" wx:key="title" wx:if="{{index > 0}}">
+        <view class="top">
+          <text class="n">0{{index + 1}}</text>
+          <text class="t">{{item.title}}</text>
+          <text class="pri">{{item.priority}}</text>
+        </view>
+        <view class="why">{{item.body}}</view>
+        <view class="fix"><b>改</b> · {{item.advice}}</view>
       </view>
     </view>
-    <view class="note">这是推荐尝试的节奏，不是必须遵守的标准。</view>
+  </block>
+
+  <block wx:if="{{strengths.length}}">
+    <view class="section">做得好的地方</view>
+    <view class="card" style="padding-top: 8rpx; padding-bottom: 8rpx;">
+      <view class="good-item" wx:for="{{strengths}}" wx:key="*this">
+        <view class="dot"></view>
+        <text>{{item}}</text>
+      </view>
+    </view>
+  </block>
+
+  <view class="conclusion">
+    <view class="k">教练结论</view>
+    <view class="t">{{r.final}}</view>
   </view>
 
-  <view class="card">
-    <view class="section-title">六、是否需要降低重量</view>
-    <view class="body">{{r.weight_advice}}</view>
+  <view class="scope">
+    <b>本次能看清什么</b><br>
+    <text wx:for="{{limitations}}" wx:key="*this">{{item}}　</text>
   </view>
 
-  <view class="card">
-    <view class="section-title">七、分析局限性</view>
-    <view class="note" wx:for="{{limitations}}" wx:key="*this">· {{item}}</view>
+  <view class="details">
+    <view class="sum">查看判断依据</view>
+    <view class="body">
+      参考值：底部 ≤15°、顶端 ≥130°、躯干摆动 ≤10°、下放 ≥1.2 秒。
+      以上均为实验性阈值，尚未经专业审核。
+    </view>
   </view>
 
-  <view class="card final">
-    <view class="final-title">最终建议</view>
-    <view class="final-body">{{r.final}}</view>
+  <view class="links">
+    <view class="link" bindtap="again">再分析一段</view>
   </view>
 
-  <view class="card">
-    <view class="btn secondary" bindtap="again">再分析一段</view>
-    <view class="note" style="margin-top: 16rpx;">视频已在分析完成后从服务器删除，只保留关节坐标和指标。</view>
-  </view>
+  <view class="foot">视频已在分析完成后从服务器删除，只保留关节坐标和指标。</view>
 </view>
