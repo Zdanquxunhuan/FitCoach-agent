@@ -1,0 +1,32 @@
+<view class="wrap">
+  <view class="title">这组的分析</view>
+
+  <view class="card">
+    <view class="headline">{{report.headline}}</view>
+    <view class="caveat" wx:for="{{caveats}}" wx:key="*this">· {{item}}</view>
+  </view>
+
+  <view class="card">
+    <view class="metric" wx:for="{{rows}}" wx:key="k">
+      <text class="k">{{item.k}}</text>
+      <text class="v {{item.warn ? 'warn' : ''}}">{{item.v}}</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{reps.length}}">
+    <view class="metric" wx:for="{{reps}}" wx:key="index">
+      <text class="k">第 {{index + 1}} 次</text>
+      <text class="v">{{item.bottom}}° → {{item.top}}° · {{item.up_s}}s</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="btn secondary" bindtap="again">再分析一段</view>
+  </view>
+
+  <view class="card">
+    <view class="caveat">
+      参考值尚未经专业审核，以上为建议性质。视频已在分析完成后从服务器删除。
+    </view>
+  </view>
+</view>

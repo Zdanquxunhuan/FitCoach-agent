@@ -1,0 +1,20 @@
+<view class="wrap">
+  <view class="title">拍一段，看看这组怎么样</view>
+  <view class="sub">
+    从相册选一段，或现场录一段（建议侧身、全身入镜、10–30 秒）。视频只用于本次分析，分析完成后立即删除，我们只保留关节坐标和指标。
+  </view>
+
+  <view class="card">
+    <view class="btn" bindtap="pick" disabled="{{busy}}">选择视频并分析</view>
+
+    <view class="progress" wx:if="{{busy}}">
+      <view class="bar" style="width: {{percent}}%"></view>
+    </view>
+    <view class="status">{{status}}</view>
+  </view>
+
+  <view class="card" wx:if="{{error}}">
+    <view class="headline">没能分析这段视频</view>
+    <view class="caveat">{{error}}</view>
+  </view>
+</view>

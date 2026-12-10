@@ -1,0 +1,109 @@
+page {
+  background: #f6f7f9;
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  color: #16181c;
+}
+
+.wrap {
+  padding: 32rpx 28rpx 64rpx;
+}
+
+.title {
+  font-size: 40rpx;
+  font-weight: 650;
+  letter-spacing: -0.5rpx;
+  margin-bottom: 12rpx;
+}
+
+.sub {
+  font-size: 26rpx;
+  color: #5a6169;
+  line-height: 1.6;
+  margin-bottom: 40rpx;
+}
+
+.card {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  border: 1rpx solid #e3e6ea;
+}
+
+.btn {
+  background: #1f6feb;
+  color: #fff;
+  font-size: 30rpx;
+  border-radius: 16rpx;
+  padding: 24rpx 0;
+  text-align: center;
+}
+
+.btn.secondary {
+  background: #fff;
+  color: #16181c;
+  border: 1rpx solid #e3e6ea;
+}
+
+.btn[disabled] {
+  opacity: 0.45;
+}
+
+.status {
+  margin-top: 24rpx;
+  font-size: 26rpx;
+  color: #5a6169;
+}
+
+.progress {
+  margin-top: 24rpx;
+  height: 8rpx;
+  background: #e3e6ea;
+  border-radius: 8rpx;
+  overflow: hidden;
+}
+
+.progress .bar {
+  height: 100%;
+  background: #1f6feb;
+  transition: width 0.15s linear;
+}
+
+.metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #eef0f3;
+  font-size: 28rpx;
+}
+
+.metric:last-child {
+  border-bottom: none;
+}
+
+.metric .k {
+  color: #5a6169;
+}
+
+.metric .v {
+  font-family: "SF Mono", Menlo, monospace;
+  font-size: 34rpx;
+}
+
+.metric .v.warn {
+  color: #c4342a;
+}
+
+.headline {
+  font-size: 32rpx;
+  line-height: 1.6;
+  margin-bottom: 8rpx;
+}
+
+.caveat {
+  font-size: 24rpx;
+  color: #8a929b;
+  line-height: 1.6;
+  margin-top: 12rpx;
+}

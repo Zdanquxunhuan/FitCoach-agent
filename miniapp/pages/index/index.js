@@ -1,0 +1,76 @@
+const app = getApp();
+
+Page({
+  data: {
+    busy: false,
+    percent: 0,
+    status: "",
+    error: "",
+  },
+
+  pick() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ["video"],
+      sourceType: ["album", "camera"],
+      maxDuration: 60,
+      camera: "back",
+      success: (res) => {
+        const file = res.tempFiles[0];
+        if (!file) return;
+        if (file.duration && file.duration > 60) {
+          this.setData({ error: "视频超过 60 秒，请剪短一些再试。" });
+          return;
+        }
+        this.upload(file.tempFilePath);
+      },
+      fail: (err) => {
+        if (err && err.errMsg && err.errMsg.indexOf("cancel") >= 0) return;
+        this.setData({ error: (err && err.errMsg) || "选择视频失败" });
+      },
+    });
+  },
+
+  upload(path) {
+    this.setData({ busy: true, error: "", status: "上传中…", percent: 0 });
+
+    const task = wx.uploadFile({
+      url: app.globalData.apiBase + "/api/v1/analyses",
+      filePath: path,
+      name: "file",
+      formData: { action: "curl" },
+      success: (res) => {
+        let data = null;
+        try {
+          data = JSON.parse(res.data);
+        } catch (e) {
+          data = null;
+        }
+        if (res.statusCode !== 200 || !data) {
+          this.setData({
+            busy: false,
+            status: "",
+            error: (data && data.detail) || "服务返回了 " + res.statusCode,
+          });
+          return;
+        }
+        wx.setStorageSync("lastReport", data);
+        this.setData({ busy: false, status: "分析完成", percent: 100 });
+        wx.navigateTo({ url: "/pages/report/report" });
+      },
+      fail: (err) => {
+        this.setData({
+          busy: false,
+          status: "",
+          error: "上传失败：" + ((err && err.errMsg) || "网络异常"),
+        });
+      },
+    });
+
+    task.onProgressUpdate((p) => {
+      // 上传占前 70%，服务端分析占后 30%
+      const value = Math.min(70, Math.round((p.progress || 0) * 0.7));
+      this.setData({ percent: value, status: "上传中… " + value + "%" });
+    });
+  },
+});
