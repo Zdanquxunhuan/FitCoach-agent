@@ -152,11 +152,11 @@ page {
 .check-label { font-size: 28rpx; }
 .check-detail { font-size: 24rpx; color: #6b737c; margin-top: 6rpx; line-height: 1.6; }
 .grade { font-size: 22rpx; padding: 4rpx 14rpx; border-radius: 8rpx; }
-.g-良好 { background: #e6f6ec; color: #14804a; }
-.g-较好 { background: #edf3fb; color: #1f5fbf; }
-.g-待改善 { background: #fdeceb; color: #c4342a; }
-.g-轻微问题 { background: #fff5e6; color: #b26b00; }
-.g-待确认 { background: #f1f2f4; color: #7a828c; }
+.g-good { background: #e6f6ec; color: #14804a; }
+.g-ok { background: #edf3fb; color: #1f5fbf; }
+.g-bad { background: #fdeceb; color: #c4342a; }
+.g-minor { background: #fff5e6; color: #b26b00; }
+.g-unknown { background: #f1f2f4; color: #7a828c; }
 
 .tl { display: flex; gap: 20rpx; padding: 14rpx 0; }
 .tl-t { font-family: "SF Mono", Menlo, monospace; font-size: 24rpx; color: #1f6feb; width: 100rpx; flex: none; }

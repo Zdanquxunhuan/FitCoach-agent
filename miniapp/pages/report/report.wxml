@@ -22,7 +22,7 @@
     <view class="check" wx:for="{{checks}}" wx:key="label">
       <view class="check-head">
         <text class="check-label">{{item.label}}</text>
-        <text class="grade g-{{item.grade}}">{{item.grade}}</text>
+        <text class="grade {{item.gradeClass}}">{{item.grade}}</text>
       </view>
       <view class="check-detail">{{item.detail}}</view>
     </view>
