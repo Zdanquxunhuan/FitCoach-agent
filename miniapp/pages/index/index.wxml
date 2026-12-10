@@ -33,7 +33,7 @@
     <view class="opt {{action === 'pulldown' ? 'on' : ''}}" data-action="pulldown" bindtap="chooseAction">
       <view class="ring"></view>
       <view class="body">
-        <text class="opt-title">高位下拉</text>
+        <text class="opt-title">双臂独立式器械高位下拉</text>
         <text class="opt-sub">背阔肌 · 侧身拍摄</text>
       </view>
     </view>

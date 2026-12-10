@@ -185,8 +185,8 @@ PROFILES: dict[str, dict[str, Any]] = {
         "final_noun": "弯举",
     },
     "pulldown": {
-        "name": "高位下拉",
-        "en": "Lat Pulldown",
+        "name": "双臂独立式器械高位下拉",
+        "en": "Independent-Arm Lat Pulldown",
         "primary": "背阔肌",
         "secondary": "大圆肌、菱形肌、肱二头肌",
         "checks": _pulldown_checks,
