@@ -31,6 +31,17 @@
     </view>
   </view>
 
+  <block wx:if="{{demoReady}}">
+    <view class="section">动作示范</view>
+    <view class="card demo-card">
+      <canvas type="2d" id="demoCanvas" class="demo-canvas"></canvas>
+      <view class="demo-foot">
+        <text class="demo-credit">{{demoCredit}}</text>
+        <text class="demo-tag">侧面视角</text>
+      </view>
+    </view>
+  </block>
+
   <block wx:if="{{issues.length > 1}}">
     <view class="section">还要注意</view>
     <view class="card" style="padding-top: 2rpx; padding-bottom: 2rpx;">

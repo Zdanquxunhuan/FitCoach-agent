@@ -8,6 +8,7 @@ The uploaded file is deleted as soon as analysis finishes.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import tempfile
@@ -248,6 +249,7 @@ def analyze(path: str, action: str) -> dict[str, Any]:
 
     return {
         "analysis_id": uuid.uuid4().hex,
+        "action": action,
         "engine": {"version": ENGINE, "model": os.path.basename(MODEL)},
         "video": {"duration_s": duration, "fps": round(fps, 2), "size": [width, height]},
         "quality": {
@@ -293,6 +295,15 @@ def _action_mismatch(action: str, vertical_ratio: float, shoulder_swing: float) 
             "message": "这条视频的手部轨迹更像纵向抬起（弯举），不像划船。如果选错了动作，请重新选择后再分析一次。",
         }
     return None
+
+
+@app.get("/api/v1/demos/{action}")
+def get_demo(action: str):
+    path = os.path.join(os.path.dirname(__file__), "demos", f"{action}.json")
+    if not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="这个动作还没有示范动画")
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 @app.get("/healthz")
