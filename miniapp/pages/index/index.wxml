@@ -12,22 +12,22 @@
     <view class="opt {{action === 'curl_barbell' ? 'on' : ''}}" data-action="curl_barbell" bindtap="chooseAction">
       <view class="ring"></view>
       <view class="body">
-        <b>站姿杠铃弯举</b>
-        <text>肱二头肌 · 侧身拍摄</text>
+        <text class="opt-title">站姿杠铃弯举</text>
+        <text class="opt-sub">肱二头肌 · 侧身拍摄</text>
       </view>
     </view>
     <view class="opt {{action === 'curl_cable' ? 'on' : ''}}" data-action="curl_cable" bindtap="chooseAction">
       <view class="ring"></view>
       <view class="body">
-        <b>绳索弯举</b>
-        <text>肱二头肌 · 侧身拍摄</text>
+        <text class="opt-title">绳索弯举</text>
+        <text class="opt-sub">肱二头肌 · 侧身拍摄</text>
       </view>
     </view>
     <view class="opt {{action === 'row' ? 'on' : ''}}" data-action="row" bindtap="chooseAction">
       <view class="ring"></view>
       <view class="body">
-        <b>坐姿划船</b>
-        <text>背阔肌 · 侧身拍摄</text>
+        <text class="opt-title">坐姿划船</text>
+        <text class="opt-sub">背阔肌 · 侧身拍摄</text>
       </view>
     </view>
   </view>
@@ -42,7 +42,8 @@
   <view class="error" wx:if="{{error}}">{{error}}</view>
 
   <view class="scope" style="margin-top: 28rpx;">
-    <b>动作靠你自己选</b><br>选错了会在报告顶部提醒你，不会自动改判。
+    <text class="strong">动作靠你自己选</text>
+    <view class="scope-line">选错了会在报告顶部提醒你，不会自动改判。</view>
   </view>
   <view class="foot">参考值尚未经专业审核，结论为建议性质。</view>
 </view>

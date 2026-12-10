@@ -15,17 +15,17 @@
     <view class="finding">{{issues[0].title}}</view>
 
     <view class="advice">
-      <b>下一组试试</b>
-      {{issues[0].advice}}
+      <text class="advice-k">下一组试试</text>
+      <view class="advice-text">{{issues[0].advice}}</view>
     </view>
   </block>
 
   <view class="section">各项表现</view>
-  <view class="card" style="padding-top: 4rpx; padding-bottom: 4rpx;">
+  <view class="card" style="padding-top: 2rpx; padding-bottom: 2rpx;">
     <view class="metric {{item.gradeClass}}" wx:for="{{checks}}" wx:key="label">
       <view class="name">
-        <b>{{item.label}}</b>
-        <text>{{item.detail}}</text>
+        <text class="metric-title">{{item.label}}</text>
+        <text class="metric-sub">{{item.detail}}</text>
       </view>
       <text class="state">{{item.grade}}</text>
     </view>
@@ -33,7 +33,7 @@
 
   <block wx:if="{{issues.length > 1}}">
     <view class="section">还要注意</view>
-    <view class="card" style="padding-top: 4rpx; padding-bottom: 4rpx;">
+    <view class="card" style="padding-top: 2rpx; padding-bottom: 2rpx;">
       <view class="issue {{item.priority === '优先改善' ? '' : 'low'}}" wx:for="{{issues}}" wx:key="title" wx:if="{{index > 0}}">
         <view class="top">
           <text class="n">0{{index + 1}}</text>
@@ -41,7 +41,7 @@
           <text class="pri">{{item.priority}}</text>
         </view>
         <view class="why">{{item.body}}</view>
-        <view class="fix"><b>改</b> · {{item.advice}}</view>
+        <view class="fix"><text class="fix-k">改</text>{{item.advice}}</view>
       </view>
     </view>
   </block>
@@ -51,7 +51,7 @@
     <view class="card" style="padding-top: 8rpx; padding-bottom: 8rpx;">
       <view class="good-item" wx:for="{{strengths}}" wx:key="*this">
         <view class="dot"></view>
-        <text>{{item}}</text>
+        <text class="good-text">{{item}}</text>
       </view>
     </view>
   </block>
@@ -62,15 +62,14 @@
   </view>
 
   <view class="scope">
-    <b>本次能看清什么</b><br>
-    <text wx:for="{{limitations}}" wx:key="*this">{{item}}　</text>
+    <text class="strong">本次能看清什么</text>
+    <view class="scope-line" wx:for="{{limitations}}" wx:key="*this">{{item}}</view>
   </view>
 
   <view class="details">
     <view class="sum">查看判断依据</view>
     <view class="body">
-      参考值：底部 ≤15°、顶端 ≥130°、躯干摆动 ≤10°、下放 ≥1.2 秒。
-      以上均为实验性阈值，尚未经专业审核。
+      参考值：底部 ≤15°、顶端 ≥130°、躯干摆动 ≤10°、下放 ≥1.2 秒。以上均为实验性阈值，尚未经专业审核。
     </view>
   </view>
 

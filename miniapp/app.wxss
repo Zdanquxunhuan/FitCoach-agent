@@ -90,6 +90,7 @@ view, text { box-sizing: border-box; }
   background: var(--paper);
   margin-bottom: 14rpx;
 }
+.opt:last-child { margin-bottom: 0; }
 .opt.on {
   border-color: #659780;
   box-shadow: 0 0 0 4rpx rgba(198, 236, 223, .7);
@@ -106,8 +107,8 @@ view, text { box-sizing: border-box; }
   background: radial-gradient(circle at center, #659780 0 8rpx, transparent 9rpx);
 }
 .opt .body { flex: 1; }
-.opt .body b { font-size: 30rpx; font-weight: 650; display: block; }
-.opt .body text { font-size: 24rpx; color: var(--sub); display: block; margin-top: 4rpx; }
+.opt-title { font-size: 30rpx; font-weight: 650; display: block; }
+.opt-sub { font-size: 24rpx; color: var(--sub); display: block; margin-top: 4rpx; }
 
 /* 主按钮 */
 .btn {
@@ -154,8 +155,8 @@ view, text { box-sizing: border-box; }
 }
 .metric:last-child { border-bottom: none; }
 .metric .name { flex: 1; }
-.metric .name b { font-size: 28rpx; font-weight: 600; display: block; }
-.metric .name text { font-size: 22rpx; color: var(--sub); display: block; margin-top: 2rpx; }
+.metric-title { font-size: 28rpx; font-weight: 600; display: block; }
+.metric-sub { font-size: 22rpx; color: var(--sub); display: block; margin-top: 2rpx; }
 .metric .val {
   font-family: "IBM Plex Mono", Consolas, monospace;
   font-variant-numeric: tabular-nums;
@@ -163,12 +164,11 @@ view, text { box-sizing: border-box; }
   font-weight: 600;
   letter-spacing: -1rpx;
 }
-.metric .val text { font-size: 22rpx; color: var(--sub); }
-.metric .state { font-size: 22rpx; font-weight: 650; width: 84rpx; text-align: right; }
-.metric.bad .val, .metric.bad .state { color: #b4503f; }
-.metric.warn .val, .metric.warn .state { color: #a67a2c; }
-.metric.good .val, .metric.good .state { color: #4c8a6f; }
-.metric.unknown .val, .metric.unknown .state { color: #93a8a0; }
+.metric .state { font-size: 22rpx; font-weight: 650; width: 96rpx; text-align: right; }
+.metric.bad .state { color: #b4503f; }
+.metric.warn .state { color: #a67a2c; }
+.metric.good .state { color: #4c8a6f; }
+.metric.unknown .state { color: #93a8a0; }
 
 /* 建议块（奶油色） */
 .advice {
@@ -180,13 +180,15 @@ view, text { box-sizing: border-box; }
   font-size: 28rpx;
   line-height: 1.7;
 }
-.advice b {
+.advice-k {
   display: block;
   font-size: 22rpx;
   color: #775940;
   margin-bottom: 8rpx;
   letter-spacing: 1rpx;
+  font-weight: 650;
 }
+.advice-text { font-size: 28rpx; line-height: 1.7; }
 
 /* 局限性 */
 .scope {
@@ -197,7 +199,31 @@ view, text { box-sizing: border-box; }
   color: var(--sub);
   line-height: 1.7;
 }
-.scope b { color: var(--ink); font-weight: 600; }
+.strong { color: var(--ink); font-weight: 600; }
+.scope-line { margin-top: 6rpx; font-size: 25rpx; color: var(--sub); line-height: 1.7; }
+
+/* 结论主句 */
+.focus {
+  font-size: 23rpx;
+  font-weight: 650;
+  color: var(--sub);
+  margin: 26rpx 0 8rpx;
+}
+.finding {
+  font-size: 42rpx;
+  line-height: 1.4;
+  font-weight: 720;
+  letter-spacing: -1.5rpx;
+}
+
+/* 小节标题 */
+.section {
+  font-size: 24rpx;
+  font-weight: 650;
+  color: var(--sub);
+  letter-spacing: 1rpx;
+  margin: 32rpx 0 6rpx;
+}
 
 /* 问题条目 */
 .issue {
@@ -223,7 +249,7 @@ view, text { box-sizing: border-box; }
 .issue.low .pri { color: #a67a2c; }
 .issue .why { font-size: 25rpx; color: var(--sub); line-height: 1.7; margin-top: 8rpx; }
 .issue .fix { font-size: 25rpx; line-height: 1.7; margin-top: 8rpx; }
-.issue .fix b { color: var(--accent); font-weight: 650; }
+.fix-k { color: var(--accent); font-weight: 650; margin-right: 8rpx; }
 
 /* 亮点列表 */
 .good-item {
@@ -238,6 +264,7 @@ view, text { box-sizing: border-box; }
   width: 10rpx; height: 10rpx; border-radius: 50%;
   background: #659780; margin-top: 14rpx; flex: none;
 }
+.good-text { font-size: 26rpx; color: var(--sub); line-height: 1.6; }
 
 /* 结论卡 */
 .conclusion {
@@ -259,42 +286,6 @@ view, text { box-sizing: border-box; }
 .details .sum { font-size: 25rpx; font-weight: 600; }
 .details .body { margin-top: 14rpx; font-size: 24rpx; color: var(--sub); line-height: 1.7; }
 
-/* 底部说明 */
-.foot { margin-top: 24rpx; font-size: 22rpx; color: #93a8a0; line-height: 1.7; }
-
-/* 错误提示 */
-.error {
-  background: #fdf0ec;
-  color: #8a4b36;
-  border-radius: 14rpx;
-  padding: 22rpx 26rpx;
-  font-size: 25rpx;
-  line-height: 1.65;
-  margin-top: 18rpx;
-}
-/* 结论主句 */
-.focus {
-  font-size: 23rpx;
-  font-weight: 650;
-  color: var(--sub);
-  margin: 26rpx 0 8rpx;
-}
-.finding {
-  font-size: 42rpx;
-  line-height: 1.4;
-  font-weight: 720;
-  letter-spacing: -1.5rpx;
-}
-
-/* 分隔小节标题 */
-.section {
-  font-size: 24rpx;
-  font-weight: 650;
-  color: var(--sub);
-  letter-spacing: 1rpx;
-  margin: 32rpx 0 6rpx;
-}
-
 /* 底部链接行 */
 .links {
   display: flex;
@@ -310,4 +301,18 @@ view, text { box-sizing: border-box; }
   border-radius: 14rpx;
   padding: 20rpx 0;
   background: var(--paper);
+}
+
+/* 底部说明 */
+.foot { margin-top: 24rpx; font-size: 22rpx; color: #93a8a0; line-height: 1.7; }
+
+/* 错误提示 */
+.error {
+  background: #fdf0ec;
+  color: #8a4b36;
+  border-radius: 14rpx;
+  padding: 22rpx 26rpx;
+  font-size: 25rpx;
+  line-height: 1.65;
+  margin-top: 18rpx;
 }
