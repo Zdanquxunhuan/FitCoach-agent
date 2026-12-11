@@ -188,7 +188,11 @@ Page({
     this.loadChallenge();
   },
 
-  goHome() {\n    wx.navigateBack({ fail: () => wx.redirectTo({ url: "/pages/index/index" }) });\n  },\n\n  goCompare() {
+  goHome() {
+    wx.navigateBack({ fail: () => wx.redirectTo({ url: "/pages/index/index" }) });
+  },
+
+  goCompare() {
     wx.navigateTo({ url: "/pages/compare/compare" });
   },
 });
