@@ -1,7 +1,7 @@
 const app = getApp();
 
 // 上传前把视频压到 720p / ~1.2Mbps：4G 上传几十兆的原始视频基本必挂
-const COMPRESS = { bitrate: 600, fps: 20, resolution: 0.4 };
+const COMPRESS = { bitrate: 420, fps: 18, resolution: 0.38 };\nconst MAX_SECONDS = 30;
 
 Page({
   data: {
@@ -55,8 +55,8 @@ Page({
       success: (res) => {
         const file = res.tempFiles[0];
         if (!file) return;
-        if (file.duration && file.duration > 60) {
-          this.setData({ error: "视频超过 60 秒，请剪短一些再试。" });
+        if (file.duration && file.duration > MAX_SECONDS) {
+          this.setData({ error: "请剪到 " + MAX_SECONDS + " 秒以内（5–15 秒最合适），太长上传会失败。" });
           return;
         }
         this.compressThenUpload(file.tempFilePath, file.size || 0);

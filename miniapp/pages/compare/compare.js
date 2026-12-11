@@ -1,4 +1,6 @@
 const app = getApp();
+const MAX_SECONDS = 20;
+
 const ACTIONS = [
   { key: "curl_barbell", name: "站姿杠铃弯举" },
   { key: "curl_cable", name: "绳索弯举" },
@@ -11,7 +13,7 @@ const ACTIONS = [
 const VERDICT_CLASS = { 改善: "v-up", 保持: "v-keep", 退步: "v-down", 待确认: "v-unknown" };
 
 // 与单次分析一致的压缩参数
-const COMPRESS = { bitrate: 600, fps: 20, resolution: 0.4 };
+const COMPRESS = { bitrate: 380, fps: 18, resolution: 0.36 };
 
 function compress(path) {
   return new Promise((resolve) => {
@@ -28,7 +30,7 @@ function compress(path) {
   });
 }
 
-function upload(path, action) {
+function uploadOnce(path, action) {
   return new Promise((resolve, reject) => {
     wx.uploadFile({
       url: app.getApiBase() + "/api/v1/analyses",
@@ -48,6 +50,16 @@ function upload(path, action) {
       fail: (err) => reject(new Error((err && err.errMsg) || "上传失败")),
     });
   });
+}
+
+async function upload(path, action) {
+  try {
+    return await uploadOnce(path, action);
+  } catch (e) {
+    // 隧道偶尔断连，等 1.5 秒重试一次
+    await new Promise((r) => setTimeout(r, 1500));
+    return uploadOnce(path, action);
+  }
 }
 
 Page({
@@ -87,8 +99,8 @@ Page({
       success: (res) => {
         const f = res.tempFiles[0];
         if (!f) return;
-        if (f.duration && f.duration > 60) {
-          this.setData({ error: "视频超过 60 秒，请剪短一些。" });
+        if (f.duration && f.duration > MAX_SECONDS) {
+          this.setData({ error: "对比要求两段都短一点：请剪到 " + MAX_SECONDS + " 秒以内（5–15 秒最合适）。" });
           return;
         }
         const patch = {};
