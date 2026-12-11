@@ -9,15 +9,17 @@ const DEMO_B64 = {
   pulldown_back: require("../../assets/demo_pulldown_back.js"),
   pulldown_side: require("../../assets/demo_pulldown_side.js"),
   pulldown_front: require("../../assets/demo_pulldown_front.js"),
-  reverse_fly_pose: require("../../assets/demo_reverse_fly_pose.js"),
+  rf_back: require("../../assets/demo_rf_back.js"),
+  rf_front: require("../../assets/demo_rf_front.js"),
+  rf_diag: require("../../assets/demo_rf_diag.js"),
 };
 const DEMO_SETS = {
   row: ["row_back", "row_side", "row_front"],
   pulldown: ["pulldown_back", "pulldown_side", "pulldown_front"],
-  reverse_fly: ["reverse_fly_pose"],
+  reverse_fly: ["rf_diag", "rf_front", "rf_back"],
 };
 const ANGLE_LABELS = ["后侧面", "正侧面", "前侧面"];
-const ANGLE_LABELS_BY_ACTION = { reverse_fly: ["循环演示"] };
+const ANGLE_LABELS_BY_ACTION = { reverse_fly: ["斜后方", "正面", "斜前方"] };
 
 const GRADE_CLASS = {
   良好: "good",
