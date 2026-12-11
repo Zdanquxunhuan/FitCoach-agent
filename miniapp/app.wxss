@@ -316,6 +316,7 @@ view, text { box-sizing: border-box; }
   border-radius: 26rpx;
   background: var(--cream);
 }
+.entry-main { display: block; }
 .entry-tag { font-size: 22rpx; letter-spacing: 1rpx; color: #8a6023; display: block; }
 .entry-title { font-size: 38rpx; font-weight: 800; display: block; margin: 4rpx 0 2rpx; }
 .entry-sub { font-size: 24rpx; color: #6f5c3c; display: block; }
