@@ -49,7 +49,7 @@
   <block wx:if="{{result && result.simple}}">
     <view class="lead">{{result.simple.lead}}</view>
 
-    <view class="cmp">
+    <view class="cmp" wx:if="{{!result.simple.blocked}}">
       <view class="cmp-head">两次动作有什么变化？</view>
       <view class="cmp-row cmp-headrow">
         <text class="cmp-k">观察点</text>
@@ -63,7 +63,7 @@
       </view>
     </view>
 
-    <view class="coach-card">
+    <view class="coach-card" wx:if="{{!result.simple.blocked}}">
       <view class="coach-title">下组只练一件事</view>
       <view class="coach-cue">{{result.simple.cue}}</view>
       <view class="coach-reason" wx:if="{{result.simple.reason}}"><text class="reason-tag">原因</text>{{result.simple.reason}}</view>

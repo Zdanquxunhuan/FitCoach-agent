@@ -75,6 +75,22 @@ PHRASE = {
 }
 
 
+def _simple_view_safe(comparability: dict[str, Any], dimensions: list[dict[str, Any]],
+                      after: dict[str, Any], next_goal: str) -> dict[str, Any]:
+    """不可比时不硬给结论，只说明为什么。"""
+    if not comparability["comparable"]:
+        return {
+            "lead": comparability["reasons"][0] if comparability["reasons"] else "这次没法直接对比",
+            "rows": [],
+            "cue": "先保证两次是同一个动作、同一机位，再传一次",
+            "reason": "",
+            "blocked": True,
+        }
+    view = _simple_view(dimensions, after, next_goal)
+    view["blocked"] = False
+    return view
+
+
 def _plain(label: str, grade: str) -> str:
     return PLAIN.get(label, {}).get(grade, grade)
 
@@ -177,6 +193,8 @@ def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
     dimensions.sort(key=lambda d: order.get(d["verdict"], 9))
 
     headline, verdict_line = _headline(counts, len(dimensions))
+    comparability = _comparability(before, after)
+    next_goal = _next_goal(after, dimensions)
 
     return {
         "action_name": after["report"]["action_name"],
@@ -184,10 +202,10 @@ def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
         "dimensions": dimensions,
         "headline": headline,
         "verdict_line": verdict_line,
-        "next_goal": _next_goal(after, dimensions),
-        "simple": _simple_view(dimensions, after, _next_goal(after, dimensions)),
+        "next_goal": next_goal,
+        "simple": _simple_view_safe(comparability, dimensions, after, next_goal),
         "summary": _summary(counts),
-        "comparability": _comparability(before, after),
+        "comparability": comparability,
         "before_meta": _meta(before),
         "after_meta": _meta(after),
         "keyframes": {
@@ -209,6 +227,8 @@ def _meta(r: dict[str, Any]) -> dict[str, Any]:
 def _comparability(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
     """两份视频能不能比。不能比时只描述差异，不下进步结论。"""
     reasons = []
+    if before.get("action") and after.get("action") and before["action"] != after["action"]:
+        reasons.append("两次选的不是同一个动作，没法逐项对比")
     if before["rep_count"] < 1 or after["rep_count"] < 1:
         reasons.append("至少有一段没切出完整重复")
     if min(before["quality"]["visibility"], after["quality"]["visibility"]) < 0.6:
