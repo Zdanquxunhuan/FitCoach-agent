@@ -47,7 +47,7 @@
   <view class="error" wx:if="{{error}}">{{error}}</view>
 
   <block wx:if="{{result && result.simple}}">
-    <view class="lead">{{result.simple.lead}}</view>
+    <view class="observation-sm">{{result.simple.lead}}</view>
 
     <view class="cmp" wx:if="{{!result.simple.blocked}}">
       <view class="cmp-head">两次动作有什么变化？</view>
