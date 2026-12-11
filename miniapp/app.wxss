@@ -731,3 +731,55 @@ view, text { box-sizing: border-box; }
 /* 给固定栏/底部标签留出空间 */
 .wrap.with-bar { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
 .wrap.with-nav { padding-bottom: calc(150rpx + env(safe-area-inset-bottom)); }
+
+/* 上传大卡片 */
+.upload-box {
+  margin-top: 26rpx;
+  padding: 56rpx 36rpx 40rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(170deg, #e9f1e6 0%, #dceada 100%);
+  border: 1rpx solid #cfe0cd;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.upload-icon {
+  width: 148rpx;
+  height: 148rpx;
+  border-radius: 50%;
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 20rpx rgba(32, 94, 54, .1);
+  margin-bottom: 28rpx;
+}
+.upload-play {
+  width: 0;
+  height: 0;
+  border-left: 34rpx solid var(--green);
+  border-top: 22rpx solid transparent;
+  border-bottom: 22rpx solid transparent;
+  margin-left: 10rpx;
+}
+.upload-title {
+  font-size: 34rpx;
+  font-weight: 750;
+  color: #1c4a2c;
+  text-align: center;
+  letter-spacing: -0.5rpx;
+}
+.upload-hint {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #5c7a64;
+  text-align: center;
+}
+.upload-btn {
+  margin-top: 40rpx;
+  width: 100%;
+  text-align: center;
+  border-radius: 22rpx;
+  padding: 26rpx 0;
+  font-size: 32rpx;
+}

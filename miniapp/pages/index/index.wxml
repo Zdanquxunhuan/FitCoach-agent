@@ -6,9 +6,13 @@
 <view class="wrap with-nav">
   <view class="h1">今天练什么？</view>
 
-  <view class="upload">
-    <text class="upload-t">拍一段 10–30 秒的动作视频</text>
-    <view class="primary" bindtap="pick">{{busy ? '处理中…' : '选择视频'}}</view>
+  <view class="upload-box" bindtap="pick">
+    <view class="upload-icon">
+      <view class="upload-play"></view>
+    </view>
+    <view class="upload-title">拍一段 10–30 秒的动作视频</view>
+    <view class="upload-hint">侧身拍摄 · 全身入镜 · 光线充足</view>
+    <view class="primary upload-btn">{{busy ? '处理中…' : '选择视频'}}</view>
   </view>
 
   <view class="progress" wx:if="{{busy}}">
