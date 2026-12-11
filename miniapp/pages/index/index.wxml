@@ -29,6 +29,17 @@
   <view class="size" wx:if="{{sizeText && busy}}">{{sizeText}} · 自动压缩后上传</view>
   <view class="error" wx:if="{{error}}">{{error}}</view>
 
+  <view class="confirm" wx:if="{{pending}}">
+    <text class="confirm-k">系统识别</text>
+    <view class="confirm-v">{{pending.name}}<text class="confirm-p" wx:if="{{pending.confidence}}"> · {{pending.confidence}}%</text></view>
+    <text class="confirm-note" wx:if="{{pending.note}}">{{pending.note}}</text>
+    <text class="confirm-note" wx:if="{{pending.warning}}">{{pending.warning}}</text>
+    <view class="confirm-actions">
+      <view class="btn ghost" bindtap="changePending">更改动作</view>
+      <view class="btn" bindtap="confirmPending">确认，查看报告</view>
+    </view>
+  </view>
+
   <view class="notice-btn" bindtap="goCompare">和上次训练对比 ›</view>
 
   <view class="api-row" bindtap="editApiBase">

@@ -25,6 +25,7 @@ Page({
     apiBase: "",
     sizeText: "",
     lastVideo: false,
+    pending: null,
   },
 
 onLoad() {
@@ -64,6 +65,35 @@ picker() {
       success: (res) => {
         const key = keys[res.tapIndex];
         this.setData({ action: key, actionName: ACTION_META[key][0], actionSub: ACTION_META[key][1] });
+      },
+    });
+  },
+
+confirmPending() {
+    this.setData({ pending: null, status: "" });
+    wx.navigateTo({ url: "/pages/report/report" });
+  },
+
+  changePending() {
+    const keys = ["curl_barbell", "curl_cable", "row", "pulldown", "reverse_fly"];
+    const names = keys.map((k) => ACTION_META[k][0]);
+    wx.showActionSheet({
+      itemList: names,
+      success: (res) => {
+        const key = keys[res.tapIndex];
+        const path = wx.getStorageSync("lastVideoPath");
+        if (!path) {
+          wx.showToast({ title: "视频已释放，请重新选择", icon: "none" });
+          return;
+        }
+        this.setData({
+          action: key,
+          actionName: ACTION_META[key][0],
+          actionSub: ACTION_META[key][1],
+          pending: null,
+        });
+        wx.removeStorageSync("pendingReanalyze");
+        this.upload(path, 0);
       },
     });
   },
@@ -189,21 +219,18 @@ picker() {
         const secs = ((Date.now() - begin) / 1000).toFixed(1);
         this.setData({ busy: false, status: "分析完成 · 用时 " + secs + " 秒", percent: 100 });
 
-        const warning = data.report && data.report.warning;
-        if (warning) {
-          wx.showModal({
-            title: "动作可能选错了",
-            content: warning.message,
-            confirmText: "仍然查看",
-            cancelText: "重新选择",
-            success: (r) => {
-              if (r.confirm) wx.navigateTo({ url: "/pages/report/report" });
-              else this.setData({ status: "" });
-            },
-          });
-          return;
-        }
-        wx.navigateTo({ url: "/pages/report/report" });
+        // 先停下来确认识别结果，再决定是否查看报告
+        const det = data.detected;
+        const key = det && det.action ? det.action : this.data.action;
+        const meta = ACTION_META[key] || ["", ""];
+        this.setData({
+          pending: {
+            name: (det && det.name) || meta[0] || (data.report && data.report.action_name) || "",
+            confidence: (det && det.confidence) || 0,
+            note: (det && det.ambiguous) || "",
+            warning: (data.report && data.report.warning && data.report.warning.message) || "",
+          },
+        });
       },
       fail: (err) => {
         this.setData({
