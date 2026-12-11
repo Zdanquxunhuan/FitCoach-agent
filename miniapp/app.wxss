@@ -712,3 +712,22 @@ view, text { box-sizing: border-box; }
 /* 报告页底部动作行 */
 .action-row { display: flex; gap: 16rpx; margin-top: 30rpx; }
 .action-row .btn { flex: 1; margin-top: 0; padding: 24rpx 0; font-size: 28rpx; }
+
+/* 固定在底部的操作条 */
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 16rpx;
+  padding: 18rpx 26rpx;
+  padding-bottom: calc(18rpx + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1rpx solid var(--line);
+}
+.bottom-bar .btn { flex: 1; margin-top: 0; padding: 22rpx 0; font-size: 28rpx; }
+
+/* 给固定栏/底部标签留出空间 */
+.wrap.with-bar { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
+.wrap.with-nav { padding-bottom: calc(150rpx + env(safe-area-inset-bottom)); }

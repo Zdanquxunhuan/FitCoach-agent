@@ -16,13 +16,32 @@ const ACTION_KEYS = {
 
 Page({
   data: {
+    apiBase: "",
     records: [],
     hasChallenge: false,
     challenge: null,
   },
 
-  onShow() {
+onShow() {
+    this.setData({ apiBase: getApp().getApiBase() });
     this.loadRecords();
+  },
+
+  editApiBase() {
+    const app = getApp();
+    wx.showModal({
+      title: "接口地址",
+      editable: true,
+      placeholderText: "https://xxxx.loca.lt",
+      content: this.data.apiBase,
+      success: (r) => {
+        if (!r.confirm) return;
+        if (app.setApiBase(r.content)) {
+          this.setData({ apiBase: app.getApiBase() });
+          wx.showToast({ title: "已更新", icon: "none" });
+        }
+      },
+    });
   },
 
   loadRecords() {

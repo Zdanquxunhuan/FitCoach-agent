@@ -3,7 +3,7 @@
   <text class="capsule">••• │ ⊙</text>
 </view>
 
-<view class="wrap" wx:if="{{r}}">
+<view class="wrap with-bar" wx:if="{{r}}">
   <view class="h1">本次分析</view>
   <view class="muted">{{r.action_name}}</view>
 
@@ -123,14 +123,16 @@
     </view>
   </view>
 
-  <view class="action-row">
-    <view class="btn ghost" bindtap="goChallenge">设为下次挑战</view>
-    <view class="btn ghost" bindtap="goCompare">和上次对比</view>
-  </view>
+
 
   <view class="links">
     <view class="link" bindtap="again">再分析一段</view>
   </view>
 
   <view class="foot">视频已在分析完成后从服务器删除，只保留关节坐标和指标。</view>
+</view>
+
+<view class="bottom-bar">
+  <view class="btn ghost" bindtap="goChallenge">设为下次挑战</view>
+  <view class="btn ghost" bindtap="goCompare">和上次对比</view>
 </view>

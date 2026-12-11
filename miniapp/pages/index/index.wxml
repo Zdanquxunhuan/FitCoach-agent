@@ -3,19 +3,8 @@
   <text class="capsule">••• │ ⊙</text>
 </view>
 
-<view class="wrap">
+<view class="wrap with-nav">
   <view class="h1">今天练什么？</view>
-
-  <view class="photo">
-    <text class="photo-name">{{actionName}}</text>
-    <text class="photo-sub">{{actionSub}}</text>
-  </view>
-
-  <view class="line">
-    <view class="h2">{{actionName}}</view>
-    <text class="text-btn" bindtap="picker">更换动作 ›</text>
-  </view>
-  <view class="muted">{{actionSub}}</view>
 
   <view class="upload">
     <text class="upload-t">拍一段 10–30 秒的动作视频</text>
@@ -38,14 +27,6 @@
       <view class="btn ghost" bindtap="changePending">更改动作</view>
       <view class="btn" bindtap="confirmPending">确认，查看报告</view>
     </view>
-  </view>
-
-  <view class="notice-btn" bindtap="goCompare">和上次训练对比 ›</view>
-
-  <view class="api-row" bindtap="editApiBase">
-    <text class="api-label">接口地址</text>
-    <text class="api-value">{{apiBase}}</text>
-    <text class="api-edit">修改</text>
   </view>
 </view>
 
