@@ -1,7 +1,8 @@
 const app = getApp();
 
 // 上传前把视频压到 720p / ~1.2Mbps：4G 上传几十兆的原始视频基本必挂
-const COMPRESS = { bitrate: 420, fps: 18, resolution: 0.38 };\nconst MAX_SECONDS = 30;
+const COMPRESS = { bitrate: 420, fps: 18, resolution: 0.38 };
+const MAX_SECONDS = 30;
 
 Page({
   data: {
