@@ -30,6 +30,7 @@ const ACTION_KEYS = {
   坐姿划船: "row",
   高位下拉: "pulldown",
   双臂独立式器械高位下拉: "pulldown",
+  龙门架站姿反向飞鸟: "reverse_fly",
 };
 
 Page({

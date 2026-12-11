@@ -4,6 +4,7 @@ const ACTIONS = [
   { key: "curl_cable", name: "绳索弯举" },
   { key: "row", name: "坐姿划船" },
   { key: "pulldown", name: "双臂独立式器械高位下拉" },
+  { key: "reverse_fly", name: "龙门架站姿反向飞鸟" },
 ];
 
 // 判定文字 → ASCII 类名（WXSS 不接受中文选择器）

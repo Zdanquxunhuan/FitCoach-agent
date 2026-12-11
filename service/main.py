@@ -174,7 +174,11 @@ def analyze(path: str, action: str) -> dict[str, Any]:
     hidden_vis = min(vis_l, vis_r)
 
     times = np.array([r["t"] for r in rows])
-    flex = np.array([r["flex_" + side_key] for r in rows])
+    # 反向飞鸟几乎不靠屈肘，切分信号改用肩部开合；其余动作仍用肘角
+    if action == "reverse_fly":
+        flex = np.array([r["shf_" + side_key] for r in rows])
+    else:
+        flex = np.array([r["flex_" + side_key] for r in rows])
     flex_s = smooth(flex, 5)
     pts = turning_points(flex_s)
 
@@ -320,6 +324,9 @@ def _action_mismatch(action: str, vertical_ratio: float, shoulder_swing: float) 
     automatic switch, because the user knows what they did.
     """
     # 弯举和高位下拉都是「手上下走」，划船才是横向
+    if action == "reverse_fly":
+        # 反向飞鸟的手臂主要向两侧打开，侧视角的「手部上下比」没有判据
+        return None
     wants_vertical = action.startswith("curl") or action == "pulldown"
     if wants_vertical and vertical_ratio < 1.0 and shoulder_swing > 18:
         return {

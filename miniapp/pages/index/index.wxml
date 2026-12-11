@@ -30,6 +30,13 @@
         <text class="opt-sub">背阔肌 · 侧身拍摄</text>
       </view>
     </view>
+    <view class="opt {{action === 'reverse_fly' ? 'on' : ''}}" data-action="reverse_fly" bindtap="chooseAction">
+      <view class="ring"></view>
+      <view class="body">
+        <text class="opt-title">龙门架站姿反向飞鸟</text>
+        <text class="opt-sub">三角肌后束 · 正面或背面拍摄</text>
+      </view>
+    </view>
     <view class="opt {{action === 'pulldown' ? 'on' : ''}}" data-action="pulldown" bindtap="chooseAction">
       <view class="ring"></view>
       <view class="body">

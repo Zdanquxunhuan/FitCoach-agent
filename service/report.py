@@ -113,6 +113,31 @@ def _row_checks(m: dict[str, Any]) -> list[dict[str, str]]:
     return checks
 
 
+def _reverse_fly_checks(m: dict[str, Any]) -> list[dict[str, str]]:
+    """龙门架站姿反向飞鸟：主信号是肩部开合，不是肘角。"""
+    opened = m["top_flex"] or 0      # 肩部打开到的角度（0=手臂垂下，90=水平）
+    closed = m["bottom_flex"] or 0   # 回位时手臂收到多少
+    torso = m["torso_range"]
+    downs = [r.get("down_s") for r in m["reps"] if r.get("down_s")]
+    checks = [
+        _check("打开幅度", _grade(opened, 70, 55, invert=True),
+               "手臂能打开到接近水平" if opened >= 55 else "打开幅度不足，后束没被充分刺激"),
+        _check("回位幅度", _grade(closed, 20, 32),
+               "回位时手臂能收到身前" if closed <= 32 else "回位没收回来，行程被缩短"),
+        _check("躯干稳定性", _grade(torso, 12, 22),
+               "躯干基本稳定" if torso <= 22 else f"躯干前后晃动约 {torso:.0f}°，在用身体甩"),
+    ]
+    if downs:
+        avg_down = sum(downs) / len(downs)
+        checks.append(_check("离心控制", _grade(avg_down, 1.2, 0.9, invert=True),
+                             "回位节奏可控" if avg_down >= 0.9 else "回位速度偏快，离心阶段偏短"))
+    else:
+        checks.append(_check("离心控制", "待确认", "片尾截断，没有测到完整的回位阶段"))
+    checks.append(_check("肩胛活动", "待确认", "单侧 2D 无法判断肩胛是否下沉"))
+    checks.append(_check("左右对称性", "待确认", "单侧拍摄无法充分判断"))
+    return checks
+
+
 PROFILES: dict[str, dict[str, Any]] = {
     "curl_barbell": {
         "name": "站姿杠铃弯举",
@@ -183,6 +208,36 @@ PROFILES: dict[str, dict[str, Any]] = {
             ),
         },
         "final_noun": "弯举",
+    },
+    "reverse_fly": {
+        "name": "龙门架站姿反向飞鸟",
+        "en": "Cable Standing Reverse Fly",
+        "primary": "三角肌后束",
+        "secondary": "菱形肌、斜方肌中下部",
+        "checks": _reverse_fly_checks,
+        "issue_specs": {
+            "打开幅度": (
+                "打开幅度不足",
+                "手臂没有打开到接近水平，后束的行程被压缩。",
+                "把手臂向两侧打开到与肩同高，想象用肘尖往外推。",
+            ),
+            "回位幅度": (
+                "回位没收回来",
+                "回到起始位置时手臂还留在身体两侧，行程被截短。",
+                "让手柄回到身前、双臂接近并拢再打开。",
+            ),
+            "躯干稳定性": (
+                "躯干晃动借力",
+                "打开时上身前后晃，靠身体把重量甩出去。",
+                "把胸口固定住，只让手臂做横向打开。",
+            ),
+            "离心控制": (
+                "回位速度偏快",
+                "重量被快速放回，离心阶段没被控制。",
+                "用 2 秒控制回位，让后束持续吃力。",
+            ),
+        },
+        "final_noun": "反向飞鸟",
     },
     "pulldown": {
         "name": "双臂独立式器械高位下拉",
