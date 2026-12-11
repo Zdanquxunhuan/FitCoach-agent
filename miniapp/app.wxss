@@ -493,3 +493,90 @@ view, text { box-sizing: border-box; }
 .empty-title { font-size: 29rpx; font-weight: 750; }
 .empty-sub { font-size: 23rpx; color: var(--sub); margin-top: 8rpx; line-height: 1.7; }
 .link { color: var(--green); }
+/* 简化对比：一句话结论 + 三列表 + 教练卡 */
+.lead {
+  font-size: 44rpx;
+  line-height: 1.35;
+  font-weight: 800;
+  letter-spacing: -1rpx;
+  color: #3f4a22;
+  margin: 24rpx 0 6rpx;
+  padding-left: 20rpx;
+  border-left: 8rpx solid #829648;
+}
+
+.cmp {
+  border: 1rpx solid #c9dfd2;
+  border-radius: 20rpx;
+  overflow: hidden;
+  margin-top: 20rpx;
+  background: #fff9ed;
+}
+.cmp-head {
+  background: #4d5a2a;
+  color: #fdf8ec;
+  font-size: 27rpx;
+  font-weight: 750;
+  padding: 16rpx 22rpx;
+}
+.cmp-row {
+  display: grid;
+  grid-template-columns: 34% 1fr 1fr;
+  border-bottom: 1rpx solid #e6dcc4;
+}
+.cmp-row:last-child { border-bottom: none; }
+.cmp-row.cmp-headrow { background: #e8ebd3; }
+.cmp-row.cmp-headrow .cmp-k,
+.cmp-row.cmp-headrow .cmp-c { color: #4d5a2a; font-weight: 750; }
+.cmp-k {
+  padding: 18rpx 14rpx;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #4f5c33;
+  border-right: 1rpx solid #e6dcc4;
+}
+.cmp-c {
+  padding: 18rpx 12rpx;
+  font-size: 24rpx;
+  color: var(--ink);
+  text-align: center;
+  border-right: 1rpx solid #e6dcc4;
+}
+.cmp-c:last-child { border-right: none; }
+
+.coach-card {
+  margin-top: 20rpx;
+  background: #f9e7cf;
+  border: 1rpx solid #f0dabd;
+  border-radius: 22rpx;
+  padding: 24rpx;
+}
+.coach-title {
+  font-size: 24rpx;
+  font-weight: 750;
+  color: #9d5b2b;
+  letter-spacing: 1rpx;
+}
+.coach-cue {
+  margin: 12rpx 0 10rpx;
+  font-size: 40rpx;
+  line-height: 1.4;
+  font-weight: 800;
+  color: #6b4a2c;
+  letter-spacing: -0.5rpx;
+}
+.coach-reason {
+  font-size: 24rpx;
+  line-height: 1.7;
+  color: #7d5a35;
+}
+.reason-tag {
+  display: inline-block;
+  font-size: 20rpx;
+  font-weight: 750;
+  color: #6b4a2c;
+  background: #f0dabd;
+  border-radius: 6rpx;
+  padding: 2rpx 10rpx;
+  margin-right: 10rpx;
+}

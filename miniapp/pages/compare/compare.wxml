@@ -46,33 +46,27 @@
   </view>
   <view class="error" wx:if="{{error}}">{{error}}</view>
 
-  <block wx:if="{{result}}">
-    <view class="verdict">
-      <text class="verdict-line">{{result.verdict_line}}</text>
-      <text class="verdict-title">{{result.headline}}</text>
-      <text class="verdict-sub">{{result.summary}}</text>
-    </view>
+  <block wx:if="{{result && result.simple}}">
+    <view class="lead">{{result.simple.lead}}</view>
 
-    <view class="counts">
-      <view class="count"><text class="count-n">{{result.counts.improved}}</text><text class="count-k">改善</text></view>
-      <view class="count"><text class="count-n">{{result.counts.kept}}</text><text class="count-k">保持</text></view>
-      <view class="count"><text class="count-n">{{result.counts.regressed}}</text><text class="count-k">退步</text></view>
-      <view class="count"><text class="count-n">{{result.counts.unknown}}</text><text class="count-k">待确认</text></view>
-    </view>
-
-    <view class="section">各项变化</view>
-    <view class="card">
-      <view class="dim" wx:for="{{result.dimensions}}" wx:key="label">
-        <view class="dim-head">
-          <text class="dim-name">{{item.short}}</text>
-          <text class="dim-verdict {{item.vClass}}">{{item.verdict}}</text>
-        </view>
-        <view class="dim-body">
-          <text class="dim-before">之前 {{item.before_value || item.before}}</text>
-          <text class="dim-arrow">→</text>
-          <text class="dim-after">现在 {{item.after_value || item.after}}</text>
-        </view>
+    <view class="cmp">
+      <view class="cmp-head">两次动作有什么变化？</view>
+      <view class="cmp-row cmp-headrow">
+        <text class="cmp-k">观察点</text>
+        <text class="cmp-c">上次</text>
+        <text class="cmp-c">本次</text>
       </view>
+      <view class="cmp-row" wx:for="{{result.simple.rows}}" wx:key="label">
+        <text class="cmp-k">{{item.label}}</text>
+        <text class="cmp-c">{{item.before}}</text>
+        <text class="cmp-c">{{item.after}}</text>
+      </view>
+    </view>
+
+    <view class="coach-card">
+      <view class="coach-title">下组只练一件事</view>
+      <view class="coach-cue">{{result.simple.cue}}</view>
+      <view class="coach-reason" wx:if="{{result.simple.reason}}"><text class="reason-tag">原因</text>{{result.simple.reason}}</view>
     </view>
 
     <view class="section">关键帧对比</view>
@@ -88,11 +82,6 @@
         >{{item}}</text>
       </view>
       <view class="hint">关键帧为姿态示意，不是真实人体测量。</view>
-    </view>
-
-    <view class="conclusion">
-      <view class="k">下次只专注一件事</view>
-      <view class="t">{{result.next_goal}}</view>
     </view>
 
     <view class="foot">结论基于两次可比较的视频证据，不代表力量或肌肉增长。</view>

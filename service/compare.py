@@ -48,6 +48,80 @@ ADVICE = {
 }
 
 
+# 说人话：每个维度在每个等级下的短句（给简化视图用）
+PLAIN = {
+    "躯干稳定性": {"良好": "上身很稳", "较好": "上身基本稳", "待改善": "上身晃得比较多", "待确认": "看不出"},
+    "手肘稳定性": {"良好": "手肘贴身", "较好": "手肘基本贴身", "待改善": "手肘往外跑", "待确认": "看不出"},
+    "底部动作幅度": {"良好": "底部放到底了", "较好": "底部基本放到底", "待改善": "底部提前折返", "待确认": "看不出"},
+    "顶部动作幅度": {"良好": "顶端收满了", "较好": "顶端基本收满", "待改善": "顶端没收满", "待确认": "看不出"},
+    "拉到位幅度": {"良好": "拉到位了", "较好": "基本拉到位", "待改善": "没拉到身体", "待确认": "看不出"},
+    "放到底幅度": {"良好": "手臂放到底", "较好": "基本放到底", "待改善": "手臂没收回去", "待确认": "看不出"},
+    "离心控制": {"良好": "回放很稳", "较好": "回放基本稳", "待改善": "回放偏快", "待确认": "看不出"},
+    "打开幅度": {"良好": "打开到位", "较好": "打开基本到位", "待改善": "没打开到位", "待确认": "看不出"},
+    "回位幅度": {"良好": "回位到位", "较好": "回位基本到位", "待改善": "回位没收回来", "待确认": "看不出"},
+}
+
+# 结论句里怎么说这个维度
+PHRASE = {
+    "躯干稳定性": "上身更稳了",
+    "手肘稳定性": "手肘更稳了",
+    "底部动作幅度": "底部放得更开了",
+    "顶部动作幅度": "顶端收得更满了",
+    "拉到位幅度": "拉得更到位了",
+    "放到底幅度": "回位更充分了",
+    "离心控制": "回放更稳了",
+    "打开幅度": "打开得更充分了",
+    "回位幅度": "回位更充分了",
+}
+
+
+def _plain(label: str, grade: str) -> str:
+    return PLAIN.get(label, {}).get(grade, grade)
+
+
+def _simple_view(dimensions: list[dict[str, Any]], after: dict[str, Any], next_goal: str) -> dict[str, Any]:
+    """用户看得懂的对比：一句结论 + 两三行对比 + 下组只练一件事。"""
+    improved = [d for d in dimensions if d["verdict"] == "改善"]
+    regressed = [d for d in dimensions if d["verdict"] == "退步"]
+    kept = [d for d in dimensions if d["verdict"] == "保持"]
+
+    # 结论句：优先讲改善，其次讲退步
+    if improved:
+        lead = "这次，" + PHRASE.get(improved[0]["label"], improved[0]["short"] + "有变化") + "。"
+    elif regressed:
+        lead = "这次，" + regressed[0]["short"] + "比上次松了。"
+    elif kept:
+        lead = "这次和上次差不多，没明显变化。"
+    else:
+        lead = "两次差异不大，或视频不够清楚。"
+
+    # 对比表：最多 3 行，先变化项，再补一条保持项做参照
+    picked = (improved[:2] + regressed[:1])[:3]
+    if len(picked) < 2 and kept:
+        picked = picked + kept[: 2 - len(picked)]
+    if not picked:
+        picked = dimensions[:2]
+
+    rows = [
+        {
+            "label": d["short"],
+            "before": _plain(d["label"], d["before_grade"]),
+            "after": _plain(d["label"], d["after_grade"]),
+        }
+        for d in picked
+    ]
+
+    # 原因：如果结论讲的是改善，就顺带说一句仍有问题的地方
+    reason = ""
+    if regressed:
+        d = regressed[0]
+        reason = f"{d['short']}这次反而松了：{_plain(d['label'], d['after_grade'])}。"
+    elif kept:
+        reason = f"{kept[0]['short']}还和上次一样：{_plain(kept[0]['label'], kept[0]['after_grade'])}。"
+
+    return {"lead": lead, "rows": rows, "cue": next_goal, "reason": reason}
+
+
 def _value_text(report: dict[str, Any], label: str) -> str | None:
     spec = VALUES.get(label)
     if not spec:
@@ -111,6 +185,7 @@ def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
         "headline": headline,
         "verdict_line": verdict_line,
         "next_goal": _next_goal(after, dimensions),
+        "simple": _simple_view(dimensions, after, _next_goal(after, dimensions)),
         "summary": _summary(counts),
         "comparability": _comparability(before, after),
         "before_meta": _meta(before),
