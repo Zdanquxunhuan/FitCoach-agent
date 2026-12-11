@@ -11,7 +11,16 @@
   <view class="error" wx:if="{{r.warning}}">{{r.warning.message}}</view>
 
   <block wx:if="{{issues.length}}">
-    <view class="focus">本组最值得回看</view>
+    <view class="detect" wx:if="{{detectedName}}">
+    <view class="detect-main">
+      <text class="detect-k">系统识别</text>
+      <text class="detect-v">{{detectedName}} · {{detectedConfidence}}%</text>
+      <text class="detect-note" wx:if="{{detectedNote}}">{{detectedNote}}</text>
+    </view>
+    <text class="detect-btn" bindtap="switchAction">不是这个？</text>
+  </view>
+
+  <view class="focus">本组最值得回看</view>
     <view class="finding">{{issues[0].title}}</view>
 
     <view class="advice">

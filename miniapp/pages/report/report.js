@@ -51,11 +51,16 @@ Page({
     angleLabels: ANGLE_LABELS,
     demoVideo: "",
     demoCredit: "",
-    demoNote: "",
+demoNote: "",
+    detectedName: "",
+    detectedConfidence: 0,
+    detectedNote: "",
+    lastVideoPath: "",
   },
 
   onLoad() {
     const payload = wx.getStorageSync("lastReport");
+    this.setData({ lastVideoPath: wx.getStorageSync("lastVideoPath") || "" });
     if (!payload || !payload.report) {
       wx.redirectTo({ url: "/pages/index/index" });
       return;
@@ -72,6 +77,9 @@ Page({
       demoCredit: isVideoDemo ? "示范素材 · 内置" : "示范动画 · 可拖动旋转",
       angleLabels: ANGLE_LABELS_BY_ACTION[this.action] || ANGLE_LABELS,
       checks: (r.checks || []).map((c) => ({ ...c, gradeClass: GRADE_CLASS[c.grade] || "unknown" })),
+detectedName: (payload.detected && payload.detected.name) || "",
+      detectedConfidence: (payload.detected && payload.detected.confidence) || 0,
+      detectedNote: (payload.detected && payload.detected.ambiguous) || "",
       issues: r.issues || [],
       strengths: r.strengths || [],
       limitations: r.limitations || [],
@@ -184,6 +192,24 @@ Page({
 
   onTouchEnd() {
     this.drag = null;
+  },
+
+/** 识别错了：带着同一段视频回首页重选动作 */
+  switchAction() {
+    const names = ["站姿杠铃弯举", "绳索弯举", "坐姿划船", "双臂独立式器械高位下拉", "龙门架站姿反向飞鸟"];
+    const keys = ["curl_barbell", "curl_cable", "row", "pulldown", "reverse_fly"];
+    const path = this.data.lastVideoPath;
+    if (!path) {
+      wx.showToast({ title: "视频已释放，请重新选择", icon: "none" });
+      return;
+    }
+    wx.showActionSheet({
+      itemList: names,
+      success: (res) => {
+        wx.setStorageSync("pendingReanalyze", { path: path, action: keys[res.tapIndex] });
+        wx.navigateBack();
+      },
+    });
   },
 
   again() {

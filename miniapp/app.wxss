@@ -580,3 +580,28 @@ view, text { box-sizing: border-box; }
   padding: 2rpx 10rpx;
   margin-right: 10rpx;
 }
+
+/* 识别结果条 */
+.detect {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 18rpx;
+  padding: 18rpx 20rpx;
+  background: #eef7f1;
+  border: 1rpx solid #cfe4d8;
+  border-radius: 18rpx;
+}
+.detect-main { flex: 1; }
+.detect-k { font-size: 20rpx; color: #7d9a8d; letter-spacing: 1rpx; display: block; }
+.detect-v { font-size: 27rpx; font-weight: 750; color: #2e5c47; display: block; margin-top: 2rpx; }
+.detect-note { font-size: 21rpx; color: #7d9a8d; display: block; margin-top: 4rpx; line-height: 1.5; }
+.detect-btn {
+  flex: none;
+  font-size: 22rpx;
+  color: var(--green);
+  border: 1rpx solid #b9d3c7;
+  border-radius: 99rpx;
+  padding: 10rpx 18rpx;
+  background: #fff;
+}

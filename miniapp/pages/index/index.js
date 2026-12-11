@@ -10,13 +10,24 @@ Page({
     percent: 0,
     status: "",
     error: "",
-    action: "curl_barbell",
+    action: "auto",
     apiBase: "",
     sizeText: "",
+    lastVideo: false,
   },
 
-  onLoad() {
+onLoad() {
     this.setData({ apiBase: app.getApiBase() });
+  },
+
+  onShow() {
+    // 报告页判定识别错了，从这里带着视频重新分析
+    const pending = wx.getStorageSync("pendingReanalyze");
+    if (pending && pending.path) {
+      wx.removeStorageSync("pendingReanalyze");
+      this.setData({ action: pending.action, status: "重新分析中…" });
+      this.upload(pending.path, 0);
+    }
   },
 
   editApiBase() {
@@ -60,6 +71,9 @@ Page({
           this.setData({ error: "请剪到 " + MAX_SECONDS + " 秒以内（5–15 秒最合适），太长上传会失败。" });
           return;
         }
+        this.lastPath = file.tempFilePath;
+        wx.setStorageSync("lastVideoPath", file.tempFilePath);
+        this.setData({ lastVideo: true });
         this.compressThenUpload(file.tempFilePath, file.size || 0);
       },
       fail: (err) => {

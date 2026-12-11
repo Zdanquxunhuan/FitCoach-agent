@@ -25,6 +25,7 @@ from fastapi.responses import FileResponse
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
+from . import classify as classify_module
 from . import compare as compare_module
 from . import report as report_builder
 
@@ -92,7 +93,7 @@ def parabola_peak(xs: np.ndarray, i: int) -> float:
         return b
     return b - 0.25 * (a - c) * ((a - c) / den)
 
-
+    
 def analyze(path: str, action: str) -> dict[str, Any]:
     t_start = time.perf_counter()
     cap = cv2.VideoCapture(path)
@@ -174,6 +175,23 @@ def analyze(path: str, action: str) -> dict[str, Any]:
     hidden_vis = min(vis_l, vis_r)
 
     times = np.array([r["t"] for r in rows])
+
+    # ---- 动作识别（action 传 "auto" 时）----
+    _flex_all = [r["flex_" + side_key] for r in rows]
+    _shf_all = [r["shf_" + side_key] for r in rows]
+    _torso_all = [r["torso"] for r in rows]
+    _wx = [r["wx" + side_key] for r in rows]
+    _wy = [r["wy" + side_key] for r in rows]
+    _hand_dx = max(_wx) - min(_wx)
+    _hand_dy = max(_wy) - min(_wy)
+    _feats = classify_module.features(
+        rows, side_key, _hand_dx, _hand_dy, max(_torso_all) - min(_torso_all), height
+    )
+    detected = None
+    if action == "auto":
+        detected = classify_module.classify(_feats)
+        action = detected["action"]
+
     # 反向飞鸟几乎不靠屈肘，切分信号改用肩部开合；其余动作仍用肘角
     if action == "reverse_fly":
         flex = np.array([r["shf_" + side_key] for r in rows])
@@ -311,6 +329,7 @@ def analyze(path: str, action: str) -> dict[str, Any]:
             "reference": {"bottom_max": 15, "top_min": 130, "rom": REFERENCE_ROM},
         },
         "report": coach,
+        "detected": detected,
         "keyframes": keyframes,
         "timing_ms": {"pose": round(pose_ms), "total": round((time.perf_counter() - t_start) * 1000)},
     }

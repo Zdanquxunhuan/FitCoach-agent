@@ -9,6 +9,13 @@
   <view class="lead">选一个动作，拍 10–30 秒。视频只用于这次分析，处理完就删。</view>
 
   <view class="card">
+    <view class="opt {{action === 'auto' ? 'on' : ''}}" data-action="auto" bindtap="chooseAction">
+      <view class="ring"></view>
+      <view class="body">
+        <text class="opt-title">自动识别</text>
+        <text class="opt-sub">先传视频，系统判断是哪个动作</text>
+      </view>
+    </view>
     <view class="opt {{action === 'curl_barbell' ? 'on' : ''}}" data-action="curl_barbell" bindtap="chooseAction">
       <view class="ring"></view>
       <view class="body">
