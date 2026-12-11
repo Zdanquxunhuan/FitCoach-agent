@@ -1,17 +1,13 @@
 <view class="nav" wx:if="{{r}}">
-  <text class="brand">FitCoach</text>
-  <text class="nav-action" bindtap="again">再分析一段</text>
+  <view class="brand"><text class="back" bindtap="again">‹</text>FitCoach</view>
+  <text class="capsule">••• │ ⊙</text>
 </view>
 
 <view class="wrap" wx:if="{{r}}">
-  <view class="kicker">训练复盘 · {{r.action_name}}</view>
-  <view class="title">{{r.verdict}}</view>
-  <view class="lead">{{r.rep_count}} 次重复<text wx:if="{{r.avg_rep_s}}"> · 单次约 {{r.avg_rep_s}} 秒</text></view>
+  <view class="h1">本次分析</view>
+  <view class="muted">{{r.action_name}}</view>
 
-  <view class="error" wx:if="{{r.warning}}">{{r.warning.message}}</view>
-
-  <block wx:if="{{issues.length}}">
-    <view class="detect" wx:if="{{detectedName}}">
+  <view class="detect" wx:if="{{detectedName}}">
     <view class="detect-main">
       <text class="detect-k">系统识别</text>
       <text class="detect-v">{{detectedName}} · {{detectedConfidence}}%</text>
@@ -20,7 +16,19 @@
     <text class="detect-btn" bindtap="switchAction">不是这个？</text>
   </view>
 
-  <view class="focus">本组最值得回看</view>
+  <view class="observation" wx:if="{{observation}}">{{observation}}</view>
+
+  <view class="coach-card" wx:if="{{cue}}">
+    <text class="coach-title">下组只练一件事</text>
+    <view class="coach-cue">{{cue}}</view>
+    <view class="coach-reason" wx:if="{{cueBody}}">{{cueBody}}</view>
+    <view class="btn ghost" bindtap="goChallenge">设为下次挑战</view>
+  </view>
+
+  <view class="btn" bindtap="goCompare">和上次{{r.action_name}}对比</view>
+
+  <block wx:if="{{issues.length}}">
+    <view class="focus">本组最值得回看</view>
     <view class="finding">{{issues[0].title}}</view>
 
     <view class="advice">

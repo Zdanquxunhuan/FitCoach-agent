@@ -56,6 +56,9 @@ demoNote: "",
     detectedConfidence: 0,
     detectedNote: "",
     lastVideoPath: "",
+    observation: "",
+    cue: "",
+    cueBody: "",
   },
 
   onLoad() {
@@ -80,6 +83,11 @@ demoNote: "",
 detectedName: (payload.detected && payload.detected.name) || "",
       detectedConfidence: (payload.detected && payload.detected.confidence) || 0,
       detectedNote: (payload.detected && payload.detected.ambiguous) || "",
+observation: (r.issues && r.issues.length)
+        ? r.issues[0].title + "——" + (r.issues[0].why || "")
+        : (r.final || r.verdict || ""),
+      cue: (r.issues && r.issues.length) ? (r.issues[0].advice || "") : "",
+      cueBody: (r.issues && r.issues.length) ? (r.issues[0].why || "") : "",
       issues: r.issues || [],
       strengths: r.strengths || [],
       limitations: r.limitations || [],
@@ -210,6 +218,14 @@ detectedName: (payload.detected && payload.detected.name) || "",
         wx.navigateBack();
       },
     });
+  },
+
+goCompare() {
+    wx.navigateTo({ url: "/pages/compare/compare" });
+  },
+
+  goChallenge() {
+    wx.navigateTo({ url: "/pages/challenge/challenge" });
   },
 
   again() {

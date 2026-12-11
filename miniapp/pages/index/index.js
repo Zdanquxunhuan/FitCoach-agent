@@ -1,6 +1,15 @@
 const app = getApp();
 
-// 上传前把视频压到 720p / ~1.2Mbps：4G 上传几十兆的原始视频基本必挂
+// 上传前压缩：4G 上传几十兆的原始视频基本必挂
+const ACTION_META = {
+  auto: ["自动识别", "上传后由系统判断是哪个动作"],
+  curl_barbell: ["站姿杠铃弯举", "肱二头肌 · 侧身拍摄"],
+  curl_cable: ["绳索弯举", "肱二头肌 · 侧身拍摄"],
+  row: ["坐姿划船", "背阔肌 · 侧身拍摄"],
+  pulldown: ["双臂独立式器械高位下拉", "背阔肌 · 侧身拍摄"],
+  reverse_fly: ["龙门架站姿反向飞鸟", "三角肌后束 · 正面或背面拍摄"],
+};
+
 const COMPRESS = { bitrate: 420, fps: 18, resolution: 0.38 };
 const MAX_SECONDS = 30;
 
@@ -11,6 +20,8 @@ Page({
     status: "",
     error: "",
     action: "auto",
+    actionName: "自动识别",
+    actionSub: "上传后由系统判断是哪个动作",
     apiBase: "",
     sizeText: "",
     lastVideo: false,
@@ -45,6 +56,22 @@ onLoad() {
     });
   },
 
+picker() {
+    const keys = ["auto", "curl_barbell", "curl_cable", "row", "pulldown", "reverse_fly"];
+    const names = keys.map((k) => ACTION_META[k][0]);
+    wx.showActionSheet({
+      itemList: names,
+      success: (res) => {
+        const key = keys[res.tapIndex];
+        this.setData({ action: key, actionName: ACTION_META[key][0], actionSub: ACTION_META[key][1] });
+      },
+    });
+  },
+
+  goRecords() {
+    wx.navigateTo({ url: "/pages/records/records" });
+  },
+
   goCompare() {
     wx.navigateTo({ url: "/pages/compare/compare" });
   },
@@ -53,9 +80,7 @@ onLoad() {
     wx.navigateTo({ url: "/pages/challenge/challenge" });
   },
 
-  chooseAction(e) {
-    this.setData({ action: e.currentTarget.dataset.action });
-  },
+
 
   pick() {
     wx.chooseMedia({

@@ -1,88 +1,44 @@
 <view class="nav">
   <text class="brand">FitCoach</text>
-  <text class="nav-action">＋ 新建复盘</text>
+  <text class="capsule">••• │ ⊙</text>
 </view>
 
 <view class="wrap">
-  <view class="kicker">训练复盘</view>
-  <view class="title">今天练什么</view>
-  <view class="lead">选一个动作，拍 10–30 秒。视频只用于这次分析，处理完就删。</view>
+  <view class="h1">今天练什么？</view>
 
-  <view class="card">
-    <view class="opt {{action === 'auto' ? 'on' : ''}}" data-action="auto" bindtap="chooseAction">
-      <view class="ring"></view>
-      <view class="body">
-        <text class="opt-title">自动识别</text>
-        <text class="opt-sub">先传视频，系统判断是哪个动作</text>
-      </view>
-    </view>
-    <view class="opt {{action === 'curl_barbell' ? 'on' : ''}}" data-action="curl_barbell" bindtap="chooseAction">
-      <view class="ring"></view>
-      <view class="body">
-        <text class="opt-title">站姿杠铃弯举</text>
-        <text class="opt-sub">肱二头肌 · 侧身拍摄</text>
-      </view>
-    </view>
-    <view class="opt {{action === 'curl_cable' ? 'on' : ''}}" data-action="curl_cable" bindtap="chooseAction">
-      <view class="ring"></view>
-      <view class="body">
-        <text class="opt-title">绳索弯举</text>
-        <text class="opt-sub">肱二头肌 · 侧身拍摄</text>
-      </view>
-    </view>
-    <view class="opt {{action === 'row' ? 'on' : ''}}" data-action="row" bindtap="chooseAction">
-      <view class="ring"></view>
-      <view class="body">
-        <text class="opt-title">坐姿划船</text>
-        <text class="opt-sub">背阔肌 · 侧身拍摄</text>
-      </view>
-    </view>
-    <view class="opt {{action === 'reverse_fly' ? 'on' : ''}}" data-action="reverse_fly" bindtap="chooseAction">
-      <view class="ring"></view>
-      <view class="body">
-        <text class="opt-title">龙门架站姿反向飞鸟</text>
-        <text class="opt-sub">三角肌后束 · 正面或背面拍摄</text>
-      </view>
-    </view>
-    <view class="opt {{action === 'pulldown' ? 'on' : ''}}" data-action="pulldown" bindtap="chooseAction">
-      <view class="ring"></view>
-      <view class="body">
-        <text class="opt-title">双臂独立式器械高位下拉</text>
-        <text class="opt-sub">背阔肌 · 侧身拍摄</text>
-      </view>
-    </view>
+  <view class="photo">
+    <text class="photo-name">{{actionName}}</text>
+    <text class="photo-sub">{{actionSub}}</text>
   </view>
 
-  <view class="entry" bindtap="goCompare">
-    <view class="entry-main">
-      <text class="entry-tag">新功能 · 前后对比</text>
-      <text class="entry-title">动作进化</text>
-      <text class="entry-sub">上传两次训练，看看哪些动作细节进步了</text>
-    </view>
-    <view class="entry-actions">
-      <text class="entry-btn" catchtap="goCompare">前后对比</text>
-      <text class="entry-btn alt" catchtap="goChallenge">我的挑战</text>
-    </view>
+  <view class="line">
+    <view class="h2">{{actionName}}</view>
+    <text class="text-btn" bindtap="picker">更换动作 ›</text>
   </view>
+  <view class="muted">{{actionSub}}</view>
 
-  <view class="btn" bindtap="pick" disabled="{{busy}}">选择视频</view>
+  <view class="upload">
+    <text class="upload-t">拍一段 10–30 秒的动作视频</text>
+    <view class="primary" bindtap="pick">{{busy ? '处理中…' : '选择视频'}}</view>
+  </view>
 
   <view class="progress" wx:if="{{busy}}">
     <view class="bar" style="width: {{percent}}%"></view>
   </view>
   <view class="status" wx:if="{{status}}">{{status}}</view>
-  <view class="size" wx:if="{{sizeText && busy}}">视频大小 {{sizeText}} · 自动压缩到 720p 再上传</view>
-
+  <view class="size" wx:if="{{sizeText && busy}}">{{sizeText}} · 自动压缩后上传</view>
   <view class="error" wx:if="{{error}}">{{error}}</view>
 
-  <view class="scope" style="margin-top: 28rpx;">
-    <text class="strong">动作靠你自己选</text>
-    <view class="scope-line">选错了会在报告顶部提醒你，不会自动改判。</view>
-  </view>
+  <view class="notice-btn" bindtap="goCompare">和上次训练对比 ›</view>
+
   <view class="api-row" bindtap="editApiBase">
     <text class="api-label">接口地址</text>
     <text class="api-value">{{apiBase}}</text>
     <text class="api-edit">修改</text>
   </view>
-  <view class="foot">参考值尚未经专业审核，结论为建议性质。</view>
+</view>
+
+<view class="nav-bottom">
+  <text class="tab sel">动作分析</text>
+  <text class="tab" bindtap="goRecords">训练记录</text>
 </view>

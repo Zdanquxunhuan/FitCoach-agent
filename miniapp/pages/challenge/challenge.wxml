@@ -1,12 +1,11 @@
 <view class="nav">
-  <text class="brand">FitCoach</text>
-  <text class="nav-action" bindtap="goCompare">前后对比</text>
+  <view class="brand"><text class="back" bindtap="goHome">‹</text>FitCoach</view>
+  <text class="capsule">••• │ ⊙</text>
 </view>
 
 <view class="wrap">
-  <view class="kicker">动作进化 · 我的挑战</view>
-  <view class="title">一点点，练得更好</view>
-  <view class="lead">每次解决一个动作问题，见证自己的进步。</view>
+  <view class="h1">我的挑战</view>
+  <view class="muted">每次解决一个动作问题，见证自己的进步。</view>
 
   <block wx:if="{{hasChallenge}}">
     <view class="card challenge-card">

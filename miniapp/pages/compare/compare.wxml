@@ -1,12 +1,11 @@
 <view class="nav">
-  <text class="brand">FitCoach</text>
-  <text class="nav-action" bindtap="reset">重选</text>
+  <view class="brand"><text class="back" bindtap="reset">‹</text>FitCoach</view>
+  <text class="capsule">••• │ ⊙</text>
 </view>
 
 <view class="wrap">
-  <view class="kicker">动作进化</view>
-  <view class="title">和过去的自己比</view>
-  <view class="lead">选同一个动作，上传两段训练视频。尽量用相同器械、机位和相近重量。</view>
+  <view class="h1">我的动作变化</view>
+  <view class="muted">选同一个动作，上传两段训练视频。</view>
 
   <view class="card">
     <view class="pick-label">训练动作</view>
