@@ -49,9 +49,13 @@
         background-color="#242529"
       ></video>
       <view class="angles">
-        <text class="angle {{angle === 0 ? 'on' : ''}}" data-i="0" bindtap="setAngle">{{angleLabels[0]}}</text>
-        <text class="angle {{angle === 1 ? 'on' : ''}}" data-i="1" bindtap="setAngle">{{angleLabels[1]}}</text>
-        <text class="angle {{angle === 2 ? 'on' : ''}}" data-i="2" bindtap="setAngle">{{angleLabels[2]}}</text>
+        <text
+          class="angle {{angle === index ? 'on' : ''}}"
+          wx:for="{{angleLabels}}"
+          wx:key="*this"
+          data-i="{{index}}"
+          bindtap="setAngle"
+        >{{item}}</text>
       </view>
       <view class="demo-foot">
         <text class="demo-credit">{{demoCredit}}</text>

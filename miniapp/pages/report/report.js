@@ -9,12 +9,15 @@ const DEMO_B64 = {
   pulldown_back: require("../../assets/demo_pulldown_back.js"),
   pulldown_side: require("../../assets/demo_pulldown_side.js"),
   pulldown_front: require("../../assets/demo_pulldown_front.js"),
+  reverse_fly_pose: require("../../assets/demo_reverse_fly_pose.js"),
 };
 const DEMO_SETS = {
   row: ["row_back", "row_side", "row_front"],
   pulldown: ["pulldown_back", "pulldown_side", "pulldown_front"],
+  reverse_fly: ["reverse_fly_pose"],
 };
 const ANGLE_LABELS = ["后侧面", "正侧面", "前侧面"];
+const ANGLE_LABELS_BY_ACTION = { reverse_fly: ["循环演示"] };
 
 const GRADE_CLASS = {
   良好: "good",
@@ -64,7 +67,8 @@ Page({
     this.setData({
       r,
       isVideoDemo,
-      demoCredit: isVideoDemo ? "三视角示范 · 内置素材" : "示范动画 · 可拖动旋转",
+      demoCredit: isVideoDemo ? "示范素材 · 内置" : "示范动画 · 可拖动旋转",
+      angleLabels: ANGLE_LABELS_BY_ACTION[this.action] || ANGLE_LABELS,
       checks: (r.checks || []).map((c) => ({ ...c, gradeClass: GRADE_CLASS[c.grade] || "unknown" })),
       issues: r.issues || [],
       strengths: r.strengths || [],
