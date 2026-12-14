@@ -1,1 +1,11 @@
-/* pages/challenge/challenge.wxss */
+.switcher {display:flex;gap:48rpx;border-bottom:2rpx solid #dce8e4;margin:16rpx 0 32rpx}
+.switcher view {padding:24rpx 4rpx;color:#607775;font-weight:600;border-bottom:6rpx solid transparent}
+.switcher .chosen {border-color:var(--g);color:var(--g)}
+.meter,.track {display:flex;align-items:center;gap:24rpx}
+.meter {margin-top:28rpx;font-size:26rpx;font-weight:bold;color:var(--g)}
+.track {flex:1;gap:8rpx}
+.segment {flex:1;height:12rpx;border-radius:12rpx;background:#e5efec}
+.hit {background:#129579}
+.dark .meter {color:var(--lime)}
+.dark .segment {background:#ffffff36}
+.dark .hit {background:var(--lime)}

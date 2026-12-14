@@ -1,1 +1,2 @@
-/* pages/records/records.wxss */
+.card.item {padding:32rpx;border:3rpx solid white}
+.card.item.picked {border-color:var(--g);background:var(--soft)}

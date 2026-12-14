@@ -43,3 +43,4 @@ frames/
 analysis/
 web/public/wasm/
 web/public/models/
+__pycache__/

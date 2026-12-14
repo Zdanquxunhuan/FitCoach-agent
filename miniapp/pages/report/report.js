@@ -1,4 +1,4 @@
-const app = getApp();
+const history = require("../../utils/history");
 const scene3d = require("../../utils/scene3d");
 
 // 示范视频：划船与高位下拉各三段（后侧 / 正侧 / 前侧），运行时写到本地文件再喂给 <video>
@@ -51,7 +51,7 @@ Page({
     angleLabels: ANGLE_LABELS,
     demoVideo: "",
     demoCredit: "",
-demoNote: "",
+    demoNote: "",
     detectedName: "",
     detectedConfidence: 0,
     detectedNote: "",
@@ -64,14 +64,29 @@ demoNote: "",
     cueBody: "",
   },
 
-  onLoad() {
-    const payload = wx.getStorageSync("lastReport");
-    this.setData({ lastVideoPath: wx.getStorageSync("lastVideoPath") || "" });
-    if (!payload || !payload.report) {
-      wx.redirectTo({ url: "/pages/index/index" });
-      return;
-    }
+  onLoad(q) {
+    const all = history.records();
+    const payload = history.get(q.id);
+    if (!payload) return wx.navigateBack();
+    this.payload = payload;
+    const current = all.find(x => x.id === q.id);
+    const group = all.filter(x => x.action === payload.action);
+    this.previous = group[group.findIndex(x => x.id === q.id)+1];
+    this.setData({demo:!!q.demo, canCompare:!!this.previous, dateText:current.date,
+      seconds:current.seconds, reps:current.reps});
+    if (q.demo) wx.setNavigationBarTitle({title:"动作示范"});
     const r = payload.report;
+    const clip = getApp().globalData.lastClip;
+    const cycles = (payload.reps || []).filter(x => x.t_start != null).map((x,i) => ({
+      ...x, number:i+1, label:(x.flags || []).join(" · "),
+      span:x.t_start.toFixed(1)+"–"+x.t_bottom_next.toFixed(1)+" 秒"
+    }));
+    this.setData({
+      cycles, activeCycle:-1, slow:false,
+      clip:clip && clip.id === q.id ? clip.path : "",
+      isRow:payload.action === "row",
+      partial:(payload.quality || {}).partial || 0
+    });
     // 中文名最可靠：老报告没有 action 字段时也能对上
     this.action = ACTION_KEYS[r.action_name] || payload.action || "curl_barbell";
     this.demoKeys = DEMO_SETS[this.action] || null;
@@ -83,25 +98,25 @@ demoNote: "",
       demoCredit: isVideoDemo ? "示范素材 · 内置" : "示范动画 · 可拖动旋转",
       angleLabels: ANGLE_LABELS_BY_ACTION[this.action] || ANGLE_LABELS,
       checks: (r.checks || []).map((c) => ({ ...c, gradeClass: GRADE_CLASS[c.grade] || "unknown" })),
-detectedName: (payload.detected && payload.detected.name) || "",
+      detectedName: (payload.detected && payload.detected.name) || "",
       detectedConfidence: (payload.detected && payload.detected.confidence) || 0,
       detectedNote: (payload.detected && payload.detected.ambiguous) || "",
-observation: (r.issues && r.issues.length)
-        ? r.issues[0].title + "——" + (r.issues[0].why || "")
+      observation: (r.issues && r.issues.length)
+        ? r.issues[0].title + "——" + (r.issues[0].body || r.issues[0].why || "")
         : (r.final || r.verdict || ""),
-      dateText: new Date().getMonth() + 1 + " 月 " + new Date().getDate() + " 日",
       basisText:
         (r.checks || [])
           .filter((c) => c.grade === "待改善" || c.grade === "待确认")
           .map((c) => c.label + "：" + c.detail)
           .join("　") || (r.final || ""),
-      cue: (r.issues && r.issues.length) ? (r.issues[0].advice || "") : "",
-      cueBody: (r.issues && r.issues.length) ? (r.issues[0].why || "") : "",
+      cue: (r.issues && r.issues.length) ? (r.issues[0].advice || "") : (payload.action === "row" && cycles.some(x => x.label) ? "回看标注的动作，比较每次的节奏和幅度" : ""),
+      cueBody: (r.issues && r.issues.length) ? (r.issues[0].body || r.issues[0].why || "") : "",
       issues: r.issues || [],
       strengths: r.strengths || [],
       limitations: r.limitations || [],
     });
 
+    if (!q.demo) return;
     if (isVideoDemo) {
       this.prepareDemoVideo(1);
     } else {
@@ -111,7 +126,38 @@ observation: (r.issues && r.issues.length)
     }
   },
 
+  replay(e) {
+    if (!this.data.clip) return;
+    const i = Number(e.currentTarget.dataset.i);
+    const cycle = this.data.cycles[i];
+    this.setData({activeCycle:i});
+    wx.pageScrollTo({selector:"#evidence",duration:180});
+    const player = wx.createVideoContext("reviewClip",this);
+    player.seek(cycle.t_start);
+    player.playbackRate(this.data.slow ? 0.5 : 1);
+    player.play();
+  },
+
+  speed() {
+    const slow = !this.data.slow;
+    this.setData({slow});
+    wx.createVideoContext("reviewClip",this).playbackRate(slow ? 0.5 : 1);
+  },
+
+  checkEnd(e) {
+    const cycle = this.data.cycles[this.data.activeCycle];
+    if (cycle && e.detail.currentTime >= cycle.t_bottom_next) {
+      wx.createVideoContext("reviewClip",this).pause();
+      this.setData({activeCycle:-1});
+    }
+  },
+
+  clipUnavailable() {
+    this.setData({clip:"", activeCycle:-1});
+  },
+
   onReady() {
+    if (!this.data.demo) return;
     this.setData({ demoReady: true }, () => {
       wx.nextTick(() => {
         if (this.data.isVideoDemo) return;
@@ -211,37 +257,29 @@ observation: (r.issues && r.issues.length)
     this.drag = null;
   },
 
-/** 识别错了：带着同一段视频回首页重选动作 */
-  switchAction() {
-    const names = ["站姿杠铃弯举", "绳索弯举", "坐姿划船", "双臂独立式器械高位下拉", "龙门架站姿反向飞鸟"];
-    const keys = ["curl_barbell", "curl_cable", "row", "pulldown", "reverse_fly"];
-    const path = this.data.lastVideoPath;
-    if (!path) {
-      wx.showToast({ title: "视频已释放，请重新选择", icon: "none" });
-      return;
-    }
-    wx.showActionSheet({
-      itemList: names,
-      success: (res) => {
-        wx.setStorageSync("pendingReanalyze", { path: path, action: keys[res.tapIndex] });
-        wx.navigateBack();
-      },
-    });
+  toggleBasis() {
+    this.setData({basisOpen: !this.data.basisOpen});
   },
 
-toggleBasis() {
-    this.setData({ basisOpen: !this.data.basisOpen });
+  showDemo() {
+    wx.navigateTo({url:"/pages/report/report?demo=1&id="+this.payload.analysis_id});
+  },
+
+  back() {
+    wx.navigateBack();
   },
 
   goCompare() {
-    wx.navigateTo({ url: "/pages/compare/compare" });
+    wx.navigateTo({url:"/pages/compare/compare?before="+this.previous.id+"&after="+this.payload.analysis_id});
   },
 
   goChallenge() {
-    wx.navigateTo({ url: "/pages/challenge/challenge" });
-  },
-
-  again() {
-    wx.redirectTo({ url: "/pages/index/index" });
-  },
+    if (!this.payload.engine || this.payload.engine.version === "0.2.0") {
+      return wx.showToast({title:"请用新版重新分析后建立挑战",icon:"none"});
+    }
+    if (this.payload.report.warning) return wx.showToast({title:"请先核对训练动作",icon:"none"});
+    const job = history.start(this.payload);
+    if (!job) return wx.showToast({title:"暂无可改善的目标",icon:"none"});
+    wx.navigateTo({url:"/pages/challenge/challenge?id="+job.baselineId});
+  }
 });

@@ -1,0 +1,5 @@
+<template name="tabs"><view class="tabs fixed-bottom">
+  <navigator open-type="reLaunch" url="/pages/index/index" class="tab {{active==='index'?'on':''}}"><image class="tab-icon" src="/assets/scan{{active==='index'?'-on':''}}.svg"/>动作分析</navigator>
+  <navigator open-type="reLaunch" url="/pages/records/records" class="tab {{active==='records'?'on':''}}"><image class="tab-icon" src="/assets/book{{active==='records'?'-on':''}}.svg"/>训练记录</navigator>
+  <navigator open-type="reLaunch" url="/pages/challenge/challenge" class="tab {{active==='challenge'?'on':''}}"><image class="tab-icon" src="/assets/flag{{active==='challenge'?'-on':''}}.svg"/>我的挑战</navigator>
+</view></template>

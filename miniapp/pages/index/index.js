@@ -1,3 +1,4 @@
+const history = require("../../utils/history");
 const app = getApp();
 
 // 上传前压缩：4G 上传几十兆的原始视频基本必挂
@@ -22,95 +23,48 @@ Page({
     action: "auto",
     actionName: "自动识别",
     actionSub: "上传后由系统判断是哪个动作",
-    apiBase: "",
+    canRetry: false,
     sizeText: "",
-    lastVideo: false,
-pending: null,
-    hasChallenge: false,
-    challenge: null,
-    challengePercent: 0,
-    challengeNext: "",
-    challengeName: "",
-    lastReport: null,
-    lastShort: "",
+    pending: null,
   },
 
-  onLoad() {
-    this.setData({ apiBase: app.getApiBase() });
+  retryUpload() {
+    if (this.data.busy || !this.data.canRetry) return;
+    this.upload(this.retryPath, this.retrySize);
   },
 
-loadSide() {
-    const ch = wx.getStorageSync("fitcoach_challenge");
-    if (ch && ch.goals && ch.goals.length) {
-      const done = ch.goals.filter((g) => g.done).length;
-      this.setData({
-        hasChallenge: true,
-        challenge: ch,
-        challengePercent: Math.round((done / ch.goals.length) * 100),
-        challengeName: ch.actionName || "",
-        challengeNext: "下一步 · " + ((ch.goals.find((g) => !g.done) || ch.goals[0]).label || ""),
-      });
-    } else {
-      this.setData({ hasChallenge: false, challenge: null, challengeName: "", challengeNext: "" });
-    }
-
-    const last = wx.getStorageSync("lastReport");
-    if (last && last.report) {
-      const map = { 站姿杠铃弯举: "弯举", 绳索弯举: "绳索", 坐姿划船: "划船", 双臂独立式器械高位下拉: "下拉", 龙门架站姿反向飞鸟: "飞鸟" };
-      this.setData({
-        lastReport: last.report,
-        lastShort: map[last.report.action_name] || "动作",
-      });
-    } else {
-      this.setData({ lastReport: null });
-    }
-  },
-
-  openLast() {
-    wx.navigateTo({ url: "/pages/report/report" });
-  },
-
-  onShow() {
-    // 报告页判定识别错了，从这里带着视频重新分析
-    this.loadSide();
-    const pending = wx.getStorageSync("pendingReanalyze");
-    if (pending && pending.path) {
-      wx.removeStorageSync("pendingReanalyze");
-      this.setData({ action: pending.action, status: "重新分析中…" });
-      this.upload(pending.path, 0);
-    }
-  },
-
-  editApiBase() {
-    wx.showModal({
-      title: "接口地址",
-      editable: true,
-      placeholderText: "https://xxxx.loca.lt",
-      content: this.data.apiBase,
-      success: (r) => {
-        if (!r.confirm) return;
-        if (app.setApiBase(r.content)) {
-          this.setData({ apiBase: app.getApiBase(), error: "", status: "接口地址已更新" });
+  confirmPending() {
+    if (!this.data.pending) return;
+    if (this.data.pending.chooseGear) {
+      wx.showActionSheet({
+        itemList: ["杠铃弯举", "绳索弯举"],
+        success: ({tapIndex}) => {
+          const action = tapIndex ? "curl_cable" : "curl_barbell";
+          if (action === this.payload.action) {
+            this.setData({pending:{...this.data.pending, chooseGear:false}});
+            this.confirmPending();
+          } else {
+            this.setData({action, pending:null});
+            this.upload(this.retryPath, this.retrySize);
+          }
         }
-      },
-    });
+      });
+      return;
+    }
+    try {
+      history.save(this.payload);
+    } catch (err) {
+      this.setData({error:"保存报告失败，请检查本地存储空间"});
+      return;
+    }
+    app.globalData.lastClip = { id:this.payload.analysis_id, path:this.data.preview };
+    this.cancelPending();
+    wx.navigateTo({ url: "/pages/report/report?id=" + this.payload.analysis_id });
   },
 
-picker() {
-    const keys = ["auto", "curl_barbell", "curl_cable", "row", "pulldown", "reverse_fly"];
-    const names = keys.map((k) => ACTION_META[k][0]);
-    wx.showActionSheet({
-      itemList: names,
-      success: (res) => {
-        const key = keys[res.tapIndex];
-        this.setData({ action: key, actionName: ACTION_META[key][0], actionSub: ACTION_META[key][1] });
-      },
-    });
-  },
-
-confirmPending() {
-    this.setData({ pending: null, status: "" });
-    wx.navigateTo({ url: "/pages/report/report" });
+  cancelPending() {
+    this.setData({pending: null, status: "", error: "", canRetry:false});
+    wx.setNavigationBarTitle({title: "FitCoach"});
   },
 
   changePending() {
@@ -120,7 +74,7 @@ confirmPending() {
       itemList: names,
       success: (res) => {
         const key = keys[res.tapIndex];
-        const path = wx.getStorageSync("lastVideoPath");
+        const path = this.data.preview;
         if (!path) {
           wx.showToast({ title: "视频已释放，请重新选择", icon: "none" });
           return;
@@ -131,27 +85,14 @@ confirmPending() {
           actionSub: ACTION_META[key][1],
           pending: null,
         });
-        wx.removeStorageSync("pendingReanalyze");
-        this.upload(path, 0);
+
+        this.upload(this.retryPath, this.retrySize);
       },
     });
   },
 
-  goRecords() {
-    wx.navigateTo({ url: "/pages/records/records" });
-  },
-
-  goCompare() {
-    wx.navigateTo({ url: "/pages/compare/compare" });
-  },
-
-  goChallenge() {
-    wx.navigateTo({ url: "/pages/challenge/challenge" });
-  },
-
-
-
   pick() {
+    if (this.data.busy) return;
     wx.chooseMedia({
       count: 1,
       mediaType: ["video"],
@@ -165,9 +106,7 @@ confirmPending() {
           this.setData({ error: "请剪到 " + MAX_SECONDS + " 秒以内（5–15 秒最合适），太长上传会失败。" });
           return;
         }
-        this.lastPath = file.tempFilePath;
-        wx.setStorageSync("lastVideoPath", file.tempFilePath);
-        this.setData({ lastVideo: true });
+        this.setData({ preview: file.tempFilePath, pending: null, action: "auto" });
         this.compressThenUpload(file.tempFilePath, file.size || 0);
       },
       fail: (err) => {
@@ -180,6 +119,7 @@ confirmPending() {
   /** 先压缩，再上传；压不了就直接传原文件 */
   compressThenUpload(path, size) {
     this.setData({
+      canRetry: false,
       busy: true,
       error: "",
       status: "压缩视频…",
@@ -220,9 +160,10 @@ confirmPending() {
   },
 
   upload(path, size) {
-    // 上一次的报告先清掉，避免失败时报告页显示旧数据
-    wx.removeStorageSync("lastReport");
+    this.retryPath = path;
+    this.retrySize = size;
     this.setData({
+      canRetry: false,
       busy: true,
       error: "",
       status: "上传中…",
@@ -231,8 +172,9 @@ confirmPending() {
     });
 
     const begin = Date.now();
+    const base = app.getApiBase();
     const task = wx.uploadFile({
-      url: app.getApiBase() + "/api/v1/analyses",
+      url: base + "/api/v1/analyses",
       filePath: path,
       name: "file",
       header: { "bypass-tunnel-reminder": "true" },
@@ -245,8 +187,9 @@ confirmPending() {
         } catch (e) {
           data = null;
         }
-        if (res.statusCode !== 200 || !data) {
+        if (res.statusCode !== 200 || !data || !data.analysis_id || !data.report) {
           this.setData({
+            canRetry: res.statusCode >= 500,
             busy: false,
             status: "",
             percent: 0,
@@ -254,17 +197,19 @@ confirmPending() {
           });
           return;
         }
-        wx.setStorageSync("lastReport", data);
+        this.payload = data;
+        wx.setNavigationBarTitle({title: "确认动作"});
         const secs = ((Date.now() - begin) / 1000).toFixed(1);
         this.setData({ busy: false, status: "分析完成 · 用时 " + secs + " 秒", percent: 100 });
 
         // 先停下来确认识别结果，再决定是否查看报告
-        const det = data.detected;
+        const det = this.data.action === "auto" ? data.detected : null;
         const key = det && det.action ? det.action : this.data.action;
         const meta = ACTION_META[key] || ["", ""];
         this.setData({
           pending: {
-            name: (det && det.name) || meta[0] || (data.report && data.report.action_name) || "",
+            chooseGear: !!(det && det.ambiguous && key.startsWith("curl_")),
+            name: (det && det.ambiguous && key.startsWith("curl_") ? "弯举 · 请确认器械" : "") || (det && det.name) || meta[0] || (data.report && data.report.action_name) || "",
             confidence: (det && det.confidence) || 0,
             note: (det && det.ambiguous) || "",
             warning: (data.report && data.report.warning && data.report.warning.message) || "",
@@ -272,11 +217,13 @@ confirmPending() {
         });
       },
       fail: (err) => {
+        const message = (err && err.errMsg) || "";
         this.setData({
+          canRetry: /socket hang up|ECONNRESET|CONNECTION_REFUSED|ECONNREFUSED|timeout|timed out|network/i.test(message),
           busy: false,
           status: "",
           percent: 0,
-          error: this.explainFail(err),
+          error: this.explainFail(message, base),
         });
       },
     });
@@ -291,22 +238,24 @@ confirmPending() {
 
   explain(status, data) {
     if (data && data.detail) return data.detail;
-    if (status === 404) return "接口地址不对（404），检查首页的「接口地址」。";
+    if (status === 200) return "接口没有返回有效的分析报告，请检查训练记录中的「接口设置」。";
+    if (status === 404) return "接口地址不对（404），检查训练记录中的「接口设置」。";
     if (status === 413) return "视频太大了，换一段短一点的。";
     if (status >= 500) return "服务端出错了（" + status + "），稍后再试。";
     return "服务返回了 " + status;
   },
 
-  explainFail(err) {
-    const msg = (err && err.errMsg) || "";
+  explainFail(msg, base) {
+    if (/socket hang up|ECONNRESET|CONNECTION_REFUSED|ECONNREFUSED/i.test(msg)) {
+      return base === "http://127.0.0.1:8100"
+        ? "本机分析服务连接中断，请确认服务已在 8100 端口启动后重试。"
+        : "分析服务连接中断，请重试或在训练记录的「接口设置」中检查地址。";
+    }
     if (msg.indexOf("timeout") >= 0) {
-      return "上传超时。可能是视频太大或接口地址失效——检查首页的「接口地址」，或换一段短一点的视频。";
+      return "上传超时。可能是视频太大或接口地址失效——检查训练记录中的「接口设置」，或换一段短一点的视频。";
     }
     if (msg.indexOf("domain list") >= 0) {
-      return "域名未校验：开发者工具里勾选「不校验合法域名」。";
-    }
-    if (msg.indexOf("ERR_CONNECTION_REFUSED") >= 0) {
-      return "接口地址连不上：如果填的是 127.0.0.1 或局域网 IP，手机在 4G 下访问不到，要用公网地址。";
+      return "当前接口未通过微信域名校验，请检查小程序的上传域名配置。";
     }
     return "上传失败：" + (msg || "网络异常");
   },

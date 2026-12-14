@@ -1,6 +1,6 @@
 const app = getApp();
-const COMPRESS = { bitrate: 600, fps: 20, resolution: 0.4 };
-const CHALLENGE_KEY = "fitcoach_challenge";
+const COMPRESS = { bitrate: 420, fps: 18, resolution: 0.38 };
+const history = require("../../utils/history");
 
 function compress(path) {
   return new Promise((resolve) => {
@@ -41,81 +41,98 @@ function upload(path, action) {
   });
 }
 
+const prompts = {
+  "躯干稳定性":"拉动时稳住上身", "手肘稳定性":"保持上臂稳定",
+  "顶部动作幅度":"弯举到顶再放下", "底部动作幅度":"充分伸展手臂",
+  "放到底幅度":"手臂充分伸展再拉", "离心控制":"放慢回放速度",
+  "打开幅度":"双臂向两侧充分打开", "回位幅度":"控制双臂回到起点"
+};
+
+function describe(job) {
+  const goals = job.goals.map(g => ({...g, title:g.label === "拉到位幅度"
+    ? (job.action === "row" ? "把手柄拉近腹部" : "把手柄拉到上胸")
+    : prompts[g.label] || g.label}));
+  const next = goals.find(g => !g.done);
+  return {...job, goals, next: next ? next.title : "", finished: !next,
+    count:job.goals.filter(g => g.done).length};
+}
+
 Page({
-  data: {
-    challenge: null,
-    hasChallenge: false,
-    busy: false,
-    step: "",
-    error: "",
-    result: null,
-    percent: 0,
-    doneCount: 0,
-    total: 0,
-    percentDone: 0,
+  data: {done:false, busy:false, error:"", id:"", review:false},
+
+  onLoad(q) {
+    this.setData({id:q.id || "",review:!!q.review,done:q.done === "1"});
+    if (q.id) wx.setNavigationBarTitle({title:q.review ? "挑战复盘" : "挑战详情"});
   },
 
   onShow() {
-    this.loadChallenge();
-  },
-
-  loadChallenge() {
-    const saved = wx.getStorageSync(CHALLENGE_KEY);
-    if (saved && saved.goals && saved.goals.length) {
-      this.setData({ challenge: saved, hasChallenge: true }, () => this.refreshProgress(saved));
+    history.records();
+    const jobs = history.jobs().map(describe);
+    if (!this.data.id) {
+      const completed = jobs.filter(j => j.finished).length;
+      this.setData({jobs:jobs.filter(j => j.finished === this.data.done),completed,active:jobs.length-completed});
       return;
     }
-    // 没有挑战：尝试用最近一次分析建立
-    const last = wx.getStorageSync("lastReport");
-    if (last && last.report) {
-      const goals = (last.report.checks || [])
-        .filter((c) => c.grade === "待改善")
-        .slice(0, 3)
-        .map((c) => ({ label: c.label, text: c.detail, done: false }));
-      if (goals.length) {
-        const ch = {
-          action: last.action,
-          actionName: last.report.action_name,
-          baselineId: last.analysis_id,
-          goals,
-        };
-        wx.setStorageSync(CHALLENGE_KEY, ch);
-        this.setData({ challenge: ch, hasChallenge: true }, () => this.refreshProgress(ch));
-        return;
+    const challenge = jobs.find(j => j.baselineId === this.data.id);
+    if (!challenge) return wx.navigateBack();
+    const result = challenge.result || null;
+    const baseline = history.get(challenge.baselineId);
+    const legacy = !baseline || !baseline.engine || baseline.engine.version === "0.2.0";
+    this.setData({challenge,result,legacy}, () => {
+      if (this.data.review && result) this.drawFrames();
+    });
+  },
+
+  drawFrames: require("../../utils/frames"),
+
+  filter(e) {
+    this.setData({done:e.currentTarget.dataset.done === "1"});
+    this.onShow();
+  },
+
+  detail() {
+    wx.navigateBack();
+  },
+
+  review() {
+    wx.navigateTo({url:"/pages/challenge/challenge?id="+this.data.id+"&review=1"});
+  },
+
+  all() {
+    wx.reLaunch({url:"/pages/challenge/challenge?done="+(this.data.challenge.finished ? 1 : 0)});
+  },
+
+  restart() {
+    const job = this.data.challenge;
+    wx.showModal({
+      title:"结束旧挑战？",
+      content:"结束后可从训练记录选择新报告重新建立挑战。原训练报告会保留。",
+      success:r => {
+        if (!r.confirm) return;
+        wx.setStorageSync("fitcoach_jobs",history.jobs().filter(x => x.baselineId !== job.baselineId));
+        wx.reLaunch({url:"/pages/records/records"});
       }
-    }
-    this.setData({ challenge: null, hasChallenge: false });
-  },
-
-  refreshProgress(ch) {
-    const total = ch.goals.length;
-    const done = ch.goals.filter((g) => g.done).length;
-    this.setData({ doneCount: done, total, percentDone: total ? Math.round((done / total) * 100) : 0 });
-  },
-
-  startFromLast() {
-    // 清掉旧挑战，用最新一次分析重建
-    wx.removeStorageSync(CHALLENGE_KEY);
-    this.setData({ result: null });
-    this.loadChallenge();
-    if (!this.data.hasChallenge) {
-      this.setData({ error: "还没有可用的分析记录。先在首页做一次动作分析，回来就能建立挑战。" });
-    }
+    });
   },
 
   submit() {
     const ch = this.data.challenge;
-    if (!ch) return;
+    if (!ch || ch.finished || this.data.busy) return;
     wx.chooseMedia({
       count: 1,
       mediaType: ["video"],
       sourceType: ["album", "camera"],
-      maxDuration: 60,
+      maxDuration: 30,
       camera: "back",
       success: (res) => {
         const f = res.tempFiles[0];
         if (!f) return;
-        this.runVerify(f.tempFilePath);
+        if (f.duration > 30) return this.setData({error:"请将视频剪到 30 秒以内"});
+        wx.showModal({
+          title:ch.actionName,content:"提交这段视频并与挑战开始时的表现对比？",
+          confirmText:"提交复盘",cancelText:"重新选择",
+          success:r => { if (r.confirm) this.runVerify(f.tempFilePath); else if (r.cancel) this.submit(); }
+        });
       },
       fail: () => {},
     });
@@ -123,7 +140,7 @@ Page({
 
   async runVerify(path) {
     const ch = this.data.challenge;
-    this.setData({ busy: true, error: "", result: null, step: "压缩视频…", percent: 10 });
+    this.setData({ busy: true, error: "", step: "压缩视频…", percent: 10 });
 
     try {
       const p = await compress(path);
@@ -131,68 +148,23 @@ Page({
       const report = await upload(p, ch.action);
 
       this.setData({ step: "验收中…", percent: 80 });
-      const cmp = await new Promise((resolve, reject) => {
-        wx.request({
-          url: app.getApiBase() + "/api/v1/compare_ids",
-          method: "POST",
-          header: { "Content-Type": "application/json", "bypass-tunnel-reminder": "true" },
-          data: { before_id: ch.baselineId, after_id: report.analysis_id },
-          timeout: 60000,
-          success: (r) => {
-            if (r.statusCode !== 200) {
-              return reject(new Error((r.data && r.data.detail) || "验收失败（" + r.statusCode + "）"));
-            }
-            resolve(r.data);
-          },
-          fail: (err) => reject(new Error((err && err.errMsg) || "验收请求失败")),
-        });
+      history.save(report);
+      const cmp = await history.compare(ch.baselineId,report.analysis_id);
+      const blocked = cmp.simple.blocked || !cmp.comparability.comparable;
+      const goals = ch.goals.map(g => {
+        const d = cmp.dimensions.find(x => x.label === g.label);
+        if (blocked || !d || d.verdict === "待确认") return {...g,change:"本次待确认"};
+        return {...g, done:g.done || d.verdict === "改善",
+          change:(d.before_value || d.before_grade || d.before)+" → "+(d.after_value || d.after_grade || d.after)};
       });
-
-      // 按目标逐条判定：该维度「改善」即视为达成
-      const byLabel = {};
-      (cmp.dimensions || []).forEach((d) => {
-        byLabel[d.label] = d;
-      });
-      const goals = ch.goals.map((g) => {
-        const d = byLabel[g.label];
-        const done = !!(d && d.verdict === "改善");
-        return Object.assign({}, g, {
-          done,
-          before: d ? d.before_value || d.before : "",
-          after: d ? d.after_value || d.after : "",
-          verdict: d ? d.verdict : "待确认",
-        });
-      });
-      const updated = Object.assign({}, ch, { goals, lastCompared: report.analysis_id });
-      wx.setStorageSync(CHALLENGE_KEY, updated);
-
-      const stillOpen = goals.filter((g) => !g.done).length;
-      const status = stillOpen === 0 ? "done" : cmp.comparability && cmp.comparability.comparable ? "ongoing" : "unknown";
-
-      this.setData({
-        busy: false,
-        percent: 100,
-        step: "",
-        challenge: updated,
-        result: { status, goals, nextGoal: cmp.next_goal, summary: cmp.summary },
-      });
-      this.refreshProgress(updated);
+      const result = {simple:cmp.simple,summary:blocked ? "" : cmp.summary,keyframes:cmp.keyframes || {}};
+      const updated = {action:ch.action,actionName:ch.actionName,baselineId:ch.baselineId,
+        lastCompared:report.analysis_id,date:history.stamp(Date.now()),goals,result};
+      history.put(updated);
+      this.setData({busy:false,challenge:describe(updated),result});
+      if (getCurrentPages().slice(-1)[0] === this) this.review();
     } catch (err) {
-      this.setData({ busy: false, percent: 0, step: "", error: err.message || String(err) });
+      this.setData({busy:false,error:err.message || String(err)});
     }
-  },
-
-  resetChallenge() {
-    wx.removeStorageSync(CHALLENGE_KEY);
-    this.setData({ challenge: null, hasChallenge: false, result: null, error: "" });
-    this.loadChallenge();
-  },
-
-  goHome() {
-    wx.navigateBack({ fail: () => wx.redirectTo({ url: "/pages/index/index" }) });
-  },
-
-  goCompare() {
-    wx.navigateTo({ url: "/pages/compare/compare" });
-  },
+  }
 });

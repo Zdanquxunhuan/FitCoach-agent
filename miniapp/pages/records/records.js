@@ -1,33 +1,48 @@
-const SHORT = {
-  curl_barbell: "弯举",
-  curl_cable: "绳索",
-  row: "划船",
-  pulldown: "下拉",
-  reverse_fly: "飞鸟",
-};
-
-const ACTION_KEYS = {
-  站姿杠铃弯举: "curl_barbell",
-  绳索弯举: "curl_cable",
-  坐姿划船: "row",
-  双臂独立式器械高位下拉: "pulldown",
-  龙门架站姿反向飞鸟: "reverse_fly",
-};
+const history = require("../../utils/history");
 
 Page({
-  data: {
-    apiBase: "",
-    records: [],
-    challengeName: "",
-    challengePercent: 0,
-    challengeProgress: "",
-    hasChallenge: false,
-    challenge: null,
+  data: {selected: [], action: "", items: []},
+
+  onLoad(q) {
+    this.setData({action:q.action || "", selected:q.ids ? q.ids.split(",") : []});
+    if (q.action) wx.setNavigationBarTitle({title:"选择记录"});
   },
 
-onShow() {
-    this.setData({ apiBase: getApp().getApiBase() });
-    this.loadRecords();
+  onShow() {
+    const all = history.records();
+    const groups = [];
+    all.forEach(x => {
+      const group = groups.find(g => g.action === x.action);
+      if (group) group.count++;
+      else groups.push({action:x.action,name:x.name,count:1});
+    });
+    this.all = all.filter(x => x.action === this.data.action);
+    this.setData({apiBase:getApp().getApiBase(), recent:all.slice(0,3), groups});
+    this.select(this.data.selected);
+  },
+
+  select(ids) {
+    const selected = this.all.filter(x => ids.includes(x.id)).map(x => x.id);
+    const items = this.all.map(x => ({...x, chosen:selected.includes(x.id),
+      tag:selected[0] === x.id ? "本次" : "上次"}));
+    this.setData({items,selected});
+  },
+
+  pick(e) {
+    if (this.all.length < 2) return this.open(e);
+    const id = e.currentTarget.dataset.id;
+    const ids = this.data.selected;
+    if (ids.includes(id)) this.select(ids.filter(x => x !== id));
+    else if (ids.length < 2) this.select([...ids,id]);
+  },
+
+  open(e) {
+    wx.navigateTo({url:"/pages/report/report?id="+e.currentTarget.dataset.id});
+  },
+
+  run() {
+    const [after,before] = this.data.selected;
+    if (before) wx.navigateTo({url:"/pages/compare/compare?before="+before+"&after="+after});
   },
 
   editApiBase() {
@@ -35,7 +50,7 @@ onShow() {
     wx.showModal({
       title: "接口地址",
       editable: true,
-      placeholderText: "https://xxxx.loca.lt",
+      placeholderText: "请输入分析服务地址",
       content: this.data.apiBase,
       success: (r) => {
         if (!r.confirm) return;
@@ -47,53 +62,4 @@ onShow() {
     });
   },
 
-  loadRecords() {
-    const records = [];
-    const last = wx.getStorageSync("lastReport");
-    if (last && last.report) {
-      const key = ACTION_KEYS[last.report.action_name] || last.action || "";
-      records.push({
-        action: key,
-        name: last.report.action_name,
-        short: SHORT[key] || "动作",
-        count: 1,
-        canCompare: false,
-      });
-    }
-
-    const ch = wx.getStorageSync("fitcoach_challenge");
-    let percent = 0;
-    let progress = "";
-    let name = "";
-    if (ch && ch.goals && ch.goals.length) {
-      const done = ch.goals.filter((g) => g.done).length;
-      percent = Math.round((done / ch.goals.length) * 100);
-      progress = "已达成 " + done + " / " + ch.goals.length + " 项改善目标";
-      name = ch.actionName || "";
-    }
-    this.setData({
-      records,
-      hasChallenge: !!(ch && ch.goals && ch.goals.length),
-      challengeName: name,
-      challengePercent: percent,
-      challengeProgress: progress,
-      challenge: ch || null,
-    });
-  },
-
-  viewRecord(e) {
-    const item = this.data.records[Number(e.currentTarget.dataset.index)];
-    if (!item) return;
-    wx.navigateTo({ url: "/pages/report/report" });
-  },
-
-  goChallenge() {
-    wx.navigateTo({ url: "/pages/challenge/challenge" });
-  },
-
-  goHome() {
-    wx.navigateBack({
-      fail: () => wx.redirectTo({ url: "/pages/index/index" }),
-    });
-  },
 });

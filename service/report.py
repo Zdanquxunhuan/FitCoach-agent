@@ -8,6 +8,7 @@ curl standards: the thresholds and the sentences differ per action.
 """
 from __future__ import annotations
 
+from statistics import median
 from typing import Any
 
 GRADE_ORDER = {"待改善": 0, "轻微问题": 1, "待确认": 2, "较好": 3, "良好": 4}
@@ -32,7 +33,7 @@ def _check(label: str, grade: str, detail: str) -> dict[str, str]:
 
 
 def _curl_checks(m: dict[str, Any]) -> list[dict[str, str]]:
-    bottom = m["bottom_flex"] or 90
+    bottom = m["bottom_flex"] if m["bottom_flex"] is not None else 90
     top = m["top_flex"] or 0
     torso = m["torso_range"]
     swing = m["shoulder_swing"]
@@ -64,13 +65,13 @@ def _curl_checks(m: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def _pulldown_checks(m: dict[str, Any]) -> list[dict[str, str]]:
-    bottom = m["bottom_flex"] or 90
+    bottom = m["bottom_flex"] if m["bottom_flex"] is not None else 90
     top = m["top_flex"] or 0
     torso = m["torso_range"]
     downs = [r.get("down_s") for r in m["reps"] if r.get("down_s")]
     checks = [
         _check("拉到位幅度", _grade(top, 110, 90, invert=True),
-               "每次都能拉到上胸附近" if top >= 90 else "没有拉到上胸，行程在半路就回放了"),
+               "屈肘幅度中位数达到参考值" if top >= 90 else "屈肘幅度中位数低于参考值"),
         _check("放到底幅度", _grade(bottom, 20, 35),
                "手臂能充分放回去" if bottom <= 35 else "手臂没有完全放回去，背阔肌没被拉长"),
         _check("躯干稳定性", _grade(torso, 12, 22),
@@ -88,28 +89,40 @@ def _pulldown_checks(m: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def _row_checks(m: dict[str, Any]) -> list[dict[str, str]]:
-    bottom = m["bottom_flex"] or 90
-    top = m["top_flex"] or 0
-    torso = m["torso_range"]
-    swing = m["shoulder_swing"]
-    downs = [r.get("down_s") for r in m["reps"] if r.get("down_s")]
-    checks = [
-        _check("拉到位幅度", _grade(top, 100, 85, invert=True),
-               "每次都能拉到腹部附近" if top >= 85 else "没有拉到位，行程在半路就回放了"),
-        _check("放到底幅度", _grade(bottom, 20, 35),
-               "手臂能充分前伸" if bottom <= 35 else "手臂没有完全放出去，背阔肌没被拉长"),
-        _check("躯干稳定性", _grade(torso, 12, 25),
-               "躯干基本稳定，没有明显前后摆动" if torso <= 25 else f"躯干前后摆动约 {torso:.0f}°，在用身体惯性拉"),
+    reps = m["reps"]
+    specs = [
+        ("拉到位幅度", "top", 100, 85, True, "峰值屈肘", "°"),
+        ("放到底幅度", "bottom", 20, 35, False, "起始屈肘", "°"),
+        ("躯干稳定性", "torso", 12, 25, False, "躯干摆幅", "°"),
+        ("离心控制", "down_s", 1.2, 0.9, True, "回放时长", " 秒"),
     ]
-    # 划船时上臂本来就要向后走，所以「上臂摆动」不是错误指标，这里不评。
-    if downs:
-        avg_down = sum(downs) / len(downs)
-        checks.append(_check("离心控制", _grade(avg_down, 1.2, 0.9, invert=True),
-                             "回放节奏可控" if avg_down >= 0.9 else "回放速度偏快，离心阶段偏短"))
-    else:
-        checks.append(_check("离心控制", "待确认", "片尾截断，没有测到完整的回放阶段"))
-    checks.append(_check("肩胛活动", "待确认", "单侧 2D 无法判断肩胛是否下沉后缩"))
-    checks.append(_check("左右对称性", "待确认", "单侧拍摄无法充分判断"))
+    checks = []
+    for r in reps:
+        r["flags"] = []
+    for label, key, good, ok, invert, desc, unit in specs:
+        values = []
+        bad = []
+        for i, r in enumerate(reps, 1):
+            value = r.get(key)
+            if value is None:
+                continue
+            values.append(value)
+            if _grade(value, good, ok, invert) == "待改善":
+                bad.append(i)
+                r["flags"].append(label)
+        if not values or (key == "torso" and len(values) < 2):
+            checks.append(_check(label, "待确认", "请让肩和髋同时入镜，至少拍清两次完整动作"))
+            continue
+        mid = median(values)
+        grade = _grade(mid, good, ok, invert)
+        if bad:
+            grade = "待改善" if len(bad)*2 >= len(values) else "较好"
+        detail = f"{desc}中位数 {mid:g}{unit} · 可评 {len(values)}/{len(reps)} 次"
+        if bad:
+            detail += " · 第 " + "、".join(map(str,bad)) + " 次需关注"
+        checks.append(dict(_check(label,grade,detail), evidence=bad))
+    checks.extend([_check("肩胛活动","待确认","单机位未测量肩胛活动"),
+                   _check("左右对称性","待确认","仅分析较清晰的一侧")])
     return checks
 
 
@@ -121,7 +134,7 @@ def _reverse_fly_checks(m: dict[str, Any]) -> list[dict[str, str]]:
     downs = [r.get("down_s") for r in m["reps"] if r.get("down_s")]
     checks = [
         _check("打开幅度", _grade(opened, 70, 55, invert=True),
-               "手臂能打开到接近水平" if opened >= 55 else "打开幅度不足，后束没被充分刺激"),
+               "手臂能打开到接近水平" if opened >= 55 else "画面中的上臂打开角度较小"),
         _check("回位幅度", _grade(closed, 20, 32),
                "回位时手臂能收到身前" if closed <= 32 else "回位没收回来，行程被缩短"),
         _check("躯干稳定性", _grade(torso, 12, 22),
@@ -311,7 +324,9 @@ def build(m: dict[str, Any]) -> dict[str, Any]:
     profile = PROFILES.get(m["action"], PROFILES["curl_barbell"])
     checks = profile["checks"](m)
     reps = m["reps"]
-
+    for check in checks:
+        if check["label"] == "躯干稳定性" and sum(r.get("torso") is not None for r in reps) < 2:
+            check.update(grade="待确认", detail="至少需要两次肩髋清晰的完整动作")
     issues = []
     for c in sorted(checks, key=lambda c: GRADE_ORDER.get(c["grade"], 9)):
         if c["grade"] not in ("待改善", "轻微问题"):
@@ -319,7 +334,16 @@ def build(m: dict[str, Any]) -> dict[str, Any]:
         spec = profile["issue_specs"].get(c["label"])
         if not spec:
             continue
-        title, body, advice = spec
+        title, _, advice = spec
+        body = c["detail"]
+        if m["action"] == "row":
+            title = c["label"] + "需要关注"
+            advice = {
+                "拉到位幅度": "回看拉动末段，比较每次屈肘的终点",
+                "放到底幅度": "回看起始位置，比较手臂伸展幅度",
+                "躯干稳定性": "拉动时保持躯干平稳",
+                "离心控制": "回放时放慢速度，保持节奏均匀",
+            }.get(c["label"], advice)
         issues.append(
             {
                 "title": title,
@@ -335,9 +359,9 @@ def build(m: dict[str, Any]) -> dict[str, Any]:
 
     timeline = []
     for i, r in enumerate(reps):
-        timeline.append({"t": r.get("t_top"), "stage": f"第 {i + 1} 次发力顶点", "note": "动作轨迹与上一次基本一致"})
+        timeline.append({"t": r.get("t_top"), "stage": f"第 {i + 1} 次发力顶点", "note": f"峰值 {r['top']}°"})
         if r.get("t_bottom_next") is not None:
-            timeline.append({"t": r.get("t_bottom_next"), "stage": "回放到底", "note": "手臂接近伸直"})
+            timeline.append({"t": r.get("t_bottom_next"), "stage": "回放到底", "note": f"回放 {r['down_s']} 秒"})
 
     verdict = "动作基本规范" if not issues else "存在优化空间"
     summary = _summary(profile, issues)
@@ -355,14 +379,16 @@ def build(m: dict[str, Any]) -> dict[str, Any]:
         "timeline": timeline,
         "issues": issues,
         "strengths": strengths,
-        "tempo": {"up": "1 秒", "top": "0.5 秒", "down": "2 秒"},
+        "tempo": {"up": f"{sum(r['up_s'] for r in reps)/len(reps):.2f} 秒",
+                  "down": f"{sum(r['down_s'] for r in reps)/len(reps):.2f} 秒"},
         "weight_advice": (
             "暂时没有明显的降重必要。先尝试控制回放速度、增加底部伸展幅度；"
             "如果调整后不得不出现后仰、甩动或明显抬肘借力，再适当降低重量。"
         ),
         "limitations": list(m.get("caveats", []))
+        + (["视频不足 5 秒，无法判断整组后期变化。"] if m["duration_s"] < 5 else [])
+        + (["幅度根据二维屈肘角估算，未测量手柄与腹部的距离。"] if m["action"] == "row" else [])
         + [
-            f"视频不足 5 秒（{m['duration_s']:.1f} 秒），无法判断整组后期是否出现疲劳性动作变形。",
             "单侧拍摄，无法准确判断双臂对称性。",
             "手腕与握杆细节受遮挡限制，未做判断。",
         ],

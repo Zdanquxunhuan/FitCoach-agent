@@ -1,0 +1,6 @@
+.review-clip {width:100%;height:410rpx;border-radius:28rpx;background:#103e3c;margin-top:18rpx}
+.rep-list {padding:0;overflow:hidden}
+.rep {padding:26rpx 30rpx;border-bottom:1rpx solid var(--line)}
+.rep:last-child {border:0}
+.rep.playing {background:var(--soft)}
+.attention {color:#984918;font-size:25rpx;margin-top:10rpx;font-weight:600}

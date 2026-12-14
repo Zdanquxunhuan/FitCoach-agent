@@ -90,7 +90,7 @@ def classify(f: dict[str, Any]) -> dict[str, Any]:
     # 两个弯举分不开时，合并说法：不假装能分辨
     ambiguous = None
     if top.startswith("curl") and lead < 10:
-        ambiguous = "两种弯举的几何特征几乎一样，按站姿杠铃弯举处理，可在报告里切换。"
+        ambiguous = "已识别为弯举，请核对器械是杠铃还是绳索。"
 
     return {
         "action": top,

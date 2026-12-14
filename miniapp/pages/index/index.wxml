@@ -1,11 +1,7 @@
-<view class="bar">
-  <view class="logo">FitCoach</view>
-  <view class="cap">•••<text class="cap-div">◉</text></view>
-</view>
-
-<view class="body with-tabs">
-  <view class="card upload">
-    <view class="hero">
+<import src="../../tabs.wxml"/>
+<view class="body {{pending ? '' : 'home with-tabs'}}">
+  <view class="card upload" wx:if="{{!pending}}">
+    <view class="hero"><image src="/assets/hero.webp" mode="aspectFill" webp/>
       <text class="hero-title">今天练什么？</text>
       <text class="hero-sub">拍一段 10–30 秒视频</text>
     </view>
@@ -16,9 +12,6 @@
         <view class="tips-item"><view class="tips-icon">◯</view><text>全身入镜</text></view>
         <view class="tips-item"><view class="tips-icon">☀</view><text>光线充足</text></view>
       </view>
-      <view class="center">
-        <view class="link" bindtap="goCompare">▶ 体验前后对比</view>
-      </view>
     </view>
   </view>
 
@@ -28,11 +21,14 @@
   <view class="status" wx:if="{{status}}">{{status}}</view>
   <view class="size" wx:if="{{sizeText && busy}}">{{sizeText}}</view>
   <view class="error" wx:if="{{error}}">{{error}}</view>
+  <view class="link" wx:if="{{canRetry}}" bindtap="retryUpload">重新上传这段视频</view>
 
   <block wx:if="{{pending}}">
     <view class="h2">确认训练动作</view>
     <view class="small" style="margin-bottom:20rpx">请核对动作，再查看报告。</view>
     <view class="card">
+      <video style="width:100%;border-radius:24rpx" src="{{preview}}" />
+      <view class="row"><text class="small">本地预览</text><view class="link" bindtap="pick">重新选择</view></view>
       <view class="field">
         <text class="field-k">训练动作</text>
         <text class="field-v">{{pending.name}}</text>
@@ -41,44 +37,11 @@
       <view class="small" wx:if="{{pending.warning}}">{{pending.warning}}</view>
       <view class="row" style="margin-top:24rpx">
         <view class="btn line" style="flex:1" bindtap="changePending">更改动作</view>
-        <view class="btn" style="flex:1.4;margin-left:16rpx" bindtap="confirmPending">确认，查看报告</view>
+        <view class="btn" style="flex:1.4;margin-left:16rpx" bindtap="confirmPending">{{pending.chooseGear ? "选择器械" : "确认，查看报告"}}</view>
       </view>
     </view>
+    <view class="link" bindtap="cancelPending">返回首页</view>
   </block>
 
-  <view class="row" style="margin-top:36rpx">
-    <text class="h2">继续上次挑战</text>
-    <view class="link" bindtap="goChallenge">我的挑战 ›</view>
-  </view>
-  <view class="card">
-    <view class="item" bindtap="goChallenge">
-      <view class="grow">
-        <text class="b">{{challengeName || '还没有挑战'}}</text>
-        <text class="small">{{challengeNext || '完成一次分析后建立挑战'}}</text>
-      </view>
-      <view class="circle" wx:if="{{hasChallenge}}"><text>{{challengePercent}}%</text></view>
-    </view>
-  </view>
-
-  <view class="row" style="margin-top:36rpx">
-    <text class="h2">最近分析</text>
-    <view class="link" bindtap="goRecords">全部记录 ›</view>
-  </view>
-  <view class="card" wx:if="{{lastReport}}" bindtap="openLast">
-    <view class="item">
-      <view class="grow">
-        <text class="b">{{lastReport.action_name}}</text>
-        <text class="small">{{lastReport.verdict}} · {{lastReport.rep_count}} 次重复</text>
-      </view>
-      <text class="on">›</text>
-    </view>
-  </view>
-  <view class="card" wx:else>
-    <view class="small">还没有记录，先拍一段视频吧。</view>
-  </view>
 </view>
-
-<view class="tabs fixed-bottom">
-  <view class="tab on"><text class="tab-icon">◎</text>动作分析</view>
-  <view class="tab" bindtap="goRecords"><text class="tab-icon">≡</text>训练记录</view>
-</view>
+<template wx:if="{{!pending}}" is="tabs" data="{{active:'index'}}"/>

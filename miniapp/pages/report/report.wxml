@@ -1,22 +1,35 @@
-<view class="bar" wx:if="{{r}}">
-  <view class="back-btn" bindtap="again">‹</view>
-  <text class="bar-title">本次分析</text>
-  <view class="cap">•••<text class="cap-div">◉</text></view>
-</view>
-
-<view class="body with-footer" wx:if="{{r}}">
+<view class="body with-footer" wx:if="{{r && !demo}}">
   <view class="row" style="margin-top:8rpx">
     <text class="h1">{{r.action_name}}</text>
     <text class="pill gray">本次报告</text>
   </view>
-  <text class="small">{{dateText}}　·　{{r.rep_count}} 次动作</text>
+  <text class="small">{{dateText}}　·　{{seconds}} 秒 · {{reps}} 次动作</text>
 
-  <view class="card dark" wx:if="{{cue}}">
+  <view class="card dark" >
     <view class="cue-head">⚑　下一组，专注这一点</view>
-    <view class="h1">{{cue}}</view>
+    <view class="h1">{{cue || r.final || "这组表现"}}</view>
     <view class="p">{{cueBody}}</view>
+    <view class="lime" style="margin-top:28rpx" bindtap="showDemo">▷ 看动作示范 ›</view>
   </view>
 
+  <block wx:if="{{cycles.length}}">
+    <view class="row" id="evidence">
+      <text class="h2">逐次回顾</text>
+      <text wx:if="{{clip}}" class="link" bindtap="speed">{{slow ? '恢复原速' : '0.5× 慢放'}}</text>
+    </view>
+    <view class="small">完整往返 {{cycles.length}} 次{{partial ? ' · 未完成回放 '+partial+' 段' : ''}}</view>
+    <video wx:if="{{clip}}" id="reviewClip" class="review-clip" src="{{clip}}" object-fit="contain"
+      bindtimeupdate="checkEnd" binderror="clipUnavailable" />
+    <view wx:else class="small">本地原片不可用，已保留每次动作的时间和测量结果。</view>
+    <view class="card rep-list">
+      <view class="rep {{activeCycle === index ? 'playing' : ''}}" wx:for="{{cycles}}" wx:key="number" data-i="{{index}}" bindtap="replay">
+        <view class="row"><text class="h3">第 {{item.number}} 次</text><text class="on">{{clip ? '▷ ' : ''}}{{item.span}}</text></view>
+        <view class="small">发力 {{item.up_s}} 秒 · 回放 {{item.down_s}} 秒</view>
+        <view class="small" wx:if="{{isRow}}">峰值屈肘 {{item.top}}° · 躯干摆幅 {{item.torso === null ? '待确认' : item.torso+'°'}}</view>
+        <view wx:if="{{item.label}}" class="attention">关注 · {{item.label}}</view>
+      </view>
+    </view>
+  </block>
   <view class="h2">这组表现</view>
   <view class="card" style="padding-top:6rpx;padding-bottom:6rpx">
     <view class="metric {{item.gradeClass}}" wx:for="{{checks}}" wx:key="label">
@@ -38,6 +51,20 @@
     </view>
   </view>
 
+  <view class="card green">
+    <view class="h3">本次能看清什么</view>
+    <view class="p" wx:for="{{limitations}}" wx:key="*this">{{item}}</view>
+  </view>
+
+  <view class="note">参考值尚未经专业审核，结论为建议性质。服务端临时视频已在分析后删除。</view>
+</view>
+
+<view class="footer fixed-bottom" wx:if="{{r && !demo}}">
+  <view wx:if="{{canCompare}}" class="btn soft" bindtap="goCompare">和上次对比</view>
+  <view class="btn" bindtap="goChallenge">设为下次挑战</view>
+</view><view class="body" wx:if="{{demo}}">
+  <view class="h1">{{r.action_name}}</view>
+  <view class="small">动作示范 · 循环播放</view>
   <block wx:if="{{demoReady}}">
     <view class="h2">动作示范</view>
     <view class="card" style="padding:20rpx">
@@ -66,20 +93,12 @@
         </view>
       </block>
       <block wx:else>
-        <canvas type="2d" id="demoCanvas" class="demo-canvas"></canvas>
+        <canvas type="2d" id="demoCanvas" class="demo-canvas" bindtouchstart="onTouchStart" catchtouchmove="onTouchMove" bindtouchend="onTouchEnd"></canvas>
       </block>
     </view>
   </block>
 
-  <view class="card green">
-    <view class="h3">本次能看清什么</view>
-    <view class="p" wx:for="{{limitations}}" wx:key="*this">{{item}}</view>
-  </view>
-
-  <view class="note">参考值尚未经专业审核，结论为建议性质。视频已在分析后删除。</view>
-</view>
-
-<view class="footer fixed-bottom" wx:if="{{r}}">
-  <view class="btn soft" bindtap="goCompare">和上次对比</view>
-  <view class="btn" bindtap="goChallenge">设为下次挑战</view>
+  <view class="note">{{demoCredit}}</view>
+  <view class="card green"><view class="h3">观察重点</view><view class="p">{{cue || r.final}}</view></view>
+  <view class="btn soft" bindtap="back">返回分析报告</view>
 </view>

@@ -1,48 +1,37 @@
-<view class="bar">
-  <view class="logo">FitCoach</view>
-  <view class="cap">•••<text class="cap-div">◉</text></view>
-</view>
-
-<view class="body with-tabs">
-  <text class="h1">训练记录</text>
-
-  <view class="card dark" style="margin-top:24rpx">
-    <view class="row">
-      <view class="grow">
-        <view class="lime">⚑　我的挑战</view>
-        <view class="h1" style="font-size:40rpx;margin:14rpx 0 0">{{challengeName || '暂无挑战'}}</view>
-        <text class="small">{{challengeProgress}}</text>
+<import src="../../tabs.wxml"/>
+<view class="body with-tabs" wx:if="{{!action}}">
+  <view class="h1">训练记录</view>
+  <block wx:if="{{recent.length}}">
+    <view class="h2">最近的报告</view>
+    <view class="card">
+      <view class="item" wx:for="{{recent}}" wx:key="id" bindtap="open" data-id="{{item.id}}">
+        <image class="glyph" src="/assets/book-on.svg"/>
+        <view class="grow"><text class="b">{{item.name}}</text><text class="small">{{item.date}} · {{item.seconds}} 秒</text></view>›
       </view>
-      <view class="circle" wx:if="{{hasChallenge}}"><text>{{challengePercent}}%</text></view>
     </view>
-    <view class="btn soft" style="margin-top:28rpx" bindtap="goChallenge">继续挑战 ›</view>
-  </view>
-
-  <view class="btn line" style="margin-top:24rpx" bindtap="goCompare">▤ 对比两段视频</view>
-
-  <view class="h2">按动作查看</view>
-  <view class="card">
-    <view class="item" wx:for="{{records}}" wx:key="action" bindtap="viewRecord" data-index="{{index}}">
-      <view class="icon">{{item.short}}</view>
-      <view class="grow">
-        <text class="b">{{item.name}}</text>
-        <text class="small">{{item.count}} 次记录</text>
-      </view>
-      <text class="on">{{item.canCompare ? '对比 ›' : '›'}}</text>
+    <view class="h2">按动作查看</view>
+    <view class="card">
+      <navigator class="item" wx:for="{{groups}}" wx:key="action" url="/pages/records/records?action={{item.action}}">
+        <image class="glyph {{item.action}}" src="/assets/{{item.action}}.svg"/>
+        <view class="grow"><text class="b">{{item.name}}</text><text class="small">{{item.count}} 次记录</text></view>
+        <text class="on" wx:if="{{item.count>1}}">选两次对比</text> ›
+      </navigator>
     </view>
-    <view class="small" wx:if="{{!records.length}}">还没有记录。</view>
-  </view>
-
-  <view class="api-row" bindtap="editApiBase">
-    <text class="api-label">接口地址</text>
-    <text class="api-value">{{apiBase}}</text>
-    <text class="api-edit">修改</text>
-  </view>
-
-  <view class="note">当前记录只保存在本机；服务端历史随数据库上线。</view>
+  </block>
+  <navigator wx:else class="card" open-type="reLaunch" url="/pages/index/index">还没有训练记录，去分析第一段视频 ›</navigator>
+  <view class="link" bindtap="editApiBase">接口设置</view>
+  <navigator class="link" url="/pages/compare/compare">上传两段视频对比</navigator>
+  <template is="tabs" data="{{active:'records'}}"/>
 </view>
-
-<view class="tabs fixed-bottom">
-  <view class="tab" bindtap="goHome"><text class="tab-icon">◎</text>动作分析</view>
-  <view class="tab on"><text class="tab-icon">≡</text>训练记录</view>
+<view wx:else class="body">
+  <view class="h1">{{items[0].name}}</view>
+  <view class="small">{{items.length>1?'选择两次训练，按时间先后对比。':'再记录一次相同动作，就能前后对比。'}}</view>
+  <view class="row"><text class="h2">全部记录</text><text class="on" wx:if="{{items.length>1}}">已选 {{selected.length}} / 2</text></view>
+  <view class="card item {{item.chosen?'picked':selected.length===2?'muted':''}}" wx:for="{{items}}" wx:key="id" bindtap="pick" data-id="{{item.id}}">
+    <text wx:if="{{items.length>1}}" class="icon">{{item.chosen?'✓':'○'}}</text>
+    <view class="grow"><text class="b">{{item.date}}</text><text class="small">{{item.seconds}} 秒 · {{item.reps}} 次动作</text></view>
+    <text wx:if="{{item.chosen && selected.length===2}}" class="pill">{{item.tag}}</text>
+    <text wx:else class="on" catchtap="open" data-id="{{item.id}}">查看报告 ›</text>
+  </view>
+  <view wx:if="{{items.length>1}}" class="btn {{selected.length===2?'':'muted'}}" bindtap="run">开始对比</view>
 </view>

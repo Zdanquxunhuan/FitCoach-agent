@@ -396,3 +396,17 @@ footer, .footer {
 .frame .cap-t { display: block; font-size: 23rpx; color: var(--m); }
 .frame .cap-b { display: block; font-size: 26rpx; font-weight: 700; margin-top: 4rpx; }
 .kf-mini { width: 100%; height: 220rpx; display: block; }
+
+.tab-icon {width:46rpx;height:46rpx}
+.tabs {z-index:5}
+.body {padding-top:36rpx}
+.home {display:flex;flex-direction:column;justify-content:center}
+.hero {height:450rpx;overflow:hidden}
+.hero image {position:absolute;inset:0;width:100%;height:100%}
+.hero-title,.hero-sub {position:relative}
+.glyph {width:94rpx;height:94rpx;padding:12rpx;background:#dcf6ed;border-radius:30rpx;flex:none}
+.pulldown,.curl_cable {background:#e7edff}
+.reverse_fly {background:#fff0d8}
+.curl_barbell {background:#efe8fc}
+.muted {opacity:.4}
+.jump {display:flex;justify-content:space-between;padding:30rpx 0;border-bottom:1rpx solid var(--line);color:var(--g);font-weight:600}

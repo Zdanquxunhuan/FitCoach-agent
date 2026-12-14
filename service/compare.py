@@ -154,6 +154,7 @@ def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
     b_checks = {c["label"]: c for c in before["report"]["checks"]}
     a_checks = {c["label"]: c for c in after["report"]["checks"]}
 
+    comparability = _comparability(before, after)
     dimensions = []
     counts = {"improved": 0, "kept": 0, "regressed": 0, "unknown": 0}
 
@@ -162,7 +163,7 @@ def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
         if not a:
             continue
         sb, sa = GRADE_SCORE.get(b["grade"], 0), GRADE_SCORE.get(a["grade"], 0)
-        if sb == 0 or sa == 0:
+        if not comparability["comparable"] or sb == 0 or sa == 0:
             verdict = "待确认"
             counts["unknown"] += 1
         elif sa > sb:
@@ -193,8 +194,9 @@ def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
     dimensions.sort(key=lambda d: order.get(d["verdict"], 9))
 
     headline, verdict_line = _headline(counts, len(dimensions))
-    comparability = _comparability(before, after)
     next_goal = _next_goal(after, dimensions)
+    if not comparability["comparable"]:
+        headline = verdict_line = comparability["reasons"][0]
 
     return {
         "action_name": after["report"]["action_name"],
@@ -204,7 +206,7 @@ def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
         "verdict_line": verdict_line,
         "next_goal": next_goal,
         "simple": _simple_view_safe(comparability, dimensions, after, next_goal),
-        "summary": _summary(counts),
+        "summary": _summary(counts) if comparability["comparable"] else headline,
         "comparability": comparability,
         "before_meta": _meta(before),
         "after_meta": _meta(after),
@@ -234,9 +236,15 @@ def _comparability(before: dict[str, Any], after: dict[str, Any]) -> dict[str, A
     if min(before["quality"]["visibility"], after["quality"]["visibility"]) < 0.6:
         reasons.append("有一段的可见度偏低")
 
+    if before.get("engine") != after.get("engine"):
+        reasons.append("分析版本或姿态模型不同，请用同一版本重新分析")
+    if any(r["report"].get("warning") for r in (before, after)):
+        reasons.append("训练动作需要重新确认")
+    if before["video"].get("md5") and before["video"]["md5"] == after["video"].get("md5"):
+        reasons.append("两次选择的是同一视频")
     notes = []
     if before["quality"]["side"] != after["quality"]["side"]:
-        notes.append("两次的机位方向可能不同，结论仅供参考")
+        reasons.append("两次可见侧不同，请使用同一侧拍摄")
 
     return {"comparable": not reasons, "reasons": reasons, "notes": notes}
 

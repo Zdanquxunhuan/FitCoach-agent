@@ -1,69 +1,66 @@
-<view class="bar">
-  <view class="back-btn" bindtap="goHome">‹</view>
-  <text class="bar-title">我的挑战</text>
-  <view class="cap">•••<text class="cap-div">◉</text></view>
+<import src="../../tabs.wxml"/>
+<template name="meter">
+  <view class="meter">
+    <view class="track"><view wx:for="{{job.goals}}" wx:key="label" class="segment {{item.done?'hit':''}}"/></view>
+    <text>{{job.count}} / {{job.goals.length}}</text>
+  </view>
+</template>
+<view class="body with-tabs" wx:if="{{!id}}">
+  <view class="h1">我的挑战</view>
+  <view class="switcher">
+    <view class="{{!done?'chosen':''}}" bindtap="filter" data-done="0">进行中 {{active}}</view>
+    <view class="{{done?'chosen':''}}" bindtap="filter" data-done="1">已完成 {{completed}}</view>
+  </view>
+  <navigator class="card" wx:for="{{jobs}}" wx:key="baselineId" url="/pages/challenge/challenge?id={{item.baselineId}}">
+    <view class="row">
+      <image class="glyph {{item.action}}" src="/assets/{{item.action}}.svg"/>
+      <view class="grow">
+        <view class="h3">{{item.actionName}}</view>
+        <text class="small">{{done ? (item.date || '')+' 已完成' : '下一步 · '+item.next}}</text>
+      </view> ›
+    </view>
+    <template is="meter" data="{{job:item}}"/>
+  </navigator>
+  <view class="note" wx:if="{{!jobs.length}}">{{done?'还没有完成的挑战。':'从分析报告中选择「设为下次挑战」开始。'}}</view>
+  <template is="tabs" data="{{active:'challenge'}}"/>
 </view>
-
-<view class="body with-footer">
-  <text class="h1">我的挑战</text>
-
-  <block wx:if="{{hasChallenge}}">
-    <view class="card dark" style="margin-top:24rpx">
-      <view class="lime">⚑　进行中</view>
-      <view class="h1">{{challenge.actionName}}</view>
-      <view class="progress"><view class="bar" style="width: {{percentDone}}%"></view></view>
-      <text class="small">已达成 {{doneCount}} / {{total}} 项改善目标</text>
-    </view>
-
-    <view class="h2">动作目标</view>
-    <view class="card">
-      <view class="item" wx:for="{{challenge.goals}}" wx:key="label">
-        <view class="icon">{{item.done ? '✓' : '○'}}</view>
-        <view class="grow">
-          <text class="b">{{item.label}}</text>
-          <text class="small">{{item.text}}</text>
-        </view>
-        <text class="pill {{item.done ? '' : 'orange'}}">{{item.done ? '已达成' : '进行中'}}</text>
-      </view>
-    </view>
-
+<view class="body" wx:elif="{{challenge}}">
+  <view class="h1">{{challenge.actionName}}</view>
+  <block wx:if="{{review}}">
+    <view class="small">{{challenge.date}}</view>
     <view class="card green">
-      <view class="h3">怎样完成挑战？</view>
-      <view class="p">用相近的角度再拍一组同样的动作。对比两次表现，看看目标有没有达成。</view>
-    </view>
-
-    <view class="note">挑战按动作改善情况计算，与打卡次数无关。</view>
-  </block>
-
-  <block wx:else>
-    <view class="card" style="margin-top:24rpx">
-      <view class="h3">还没有进行中的挑战</view>
-      <view class="p">先去首页做一次动作分析，回来就能用它建立挑战——系统会把你需要改善的地方变成 3 个目标。</view>
-    </view>
-    <view class="btn" bindtap="startFromLast">用最近一次分析建立挑战</view>
-  </block>
-
-  <view class="error" wx:if="{{error}}">{{error}}</view>
-
-  <block wx:if="{{result}}">
-    <view class="card dark" style="margin-top:24rpx">
-      <view class="lime">挑战验收</view>
-      <view class="h1">{{result.status === 'done' ? '你做到了！' : result.status === 'unknown' ? '这次还不能确认' : '再努力一点点'}}</view>
+      <text class="on">{{challenge.finished?'✓ 已完成':'本次表现'}}</text>
+      <view class="h2">{{result.simple.lead}}</view>
       <view class="p">{{result.summary}}</view>
     </view>
-    <view class="card">
-      <view class="item" wx:for="{{result.goals}}" wx:key="label">
-        <view class="icon">{{item.done ? '✓' : '○'}}</view>
-        <view class="grow">
-          <text class="b">{{item.label}}</text>
-          <text class="small">{{item.before}} → {{item.after}}</text>
-        </view>
-        <text class="pill {{item.done ? '' : 'orange'}}">{{item.verdict}}</text>
-      </view>
+    <view class="pair" wx:if="{{!result.simple.blocked && result.keyframes.before.peak && result.keyframes.after.peak}}">
+      <view class="frame">挑战开始时<canvas type="2d" id="kfA" class="kf-mini"/></view>
+      <view class="frame">最近一次<canvas type="2d" id="kfB" class="kf-mini"/></view>
     </view>
   </block>
-</view>
-
-<view class="footer fixed-bottom">
-  <view class="btn" bindtap="submit">{{busy ? step : '▣ 提交挑战视频'}}</view>
+  <view wx:else class="card dark">
+    <view class="lime">{{challenge.finished?'✓ 挑战已完成':'⚑ 下次重点'}}</view>
+    <view class="h1">{{challenge.finished?'所有目标都达成了':challenge.next}}</view>
+    <template is="meter" data="{{job:challenge}}"/>
+  </view>
+  <view class="h2">{{review?'目标进度':'动作目标'}}</view>
+  <view class="card">
+    <view class="item" wx:for="{{challenge.goals}}" wx:key="label">
+      <view class="icon">{{item.done?'✓':'⚑'}}</view>
+      <view class="grow"><text class="b">{{item.title}}</text><text class="small">{{review?item.change:item.text}}</text></view>
+      <text class="pill {{item.done?'':item.title===challenge.next?'orange':'gray'}}">{{item.done?'已达成':item.title===challenge.next?'下次重点':'待改善'}}</text>
+    </view>
+  </view>
+  <view wx:if="{{review}}" class="btn soft" bindtap="detail">查看挑战详情</view>
+  <block wx:else>
+    <block wx:if="{{!challenge.finished && !legacy}}">
+      <view class="small">选一段 10–30 秒的{{challenge.actionName}}视频，尽量和上次保持相同的拍摄角度。</view>
+      <view class="btn" bindtap="submit">{{busy?step:'▣ 提交挑战视频'}}</view>
+    </block>
+    <view class="link" wx:if="{{!challenge.finished && !busy}}" bindtap="restart">{{legacy ? "旧版记录不可直接对比，结束并重选" : "结束挑战并重选起始报告"}}</view>
+    <view class="error" wx:if="{{error}}">{{error}}</view>
+    <view wx:if="{{result}}" class="jump" bindtap="review">{{challenge.finished?'查看完成报告':'上次复盘'}} · {{challenge.date}}<text>›</text></view>
+    <view wx:elif="{{!challenge.finished}}" class="note">提交第一段挑战视频后，可查看复盘。</view>
+  </block>
+  <view class="jump" bindtap="all">全部挑战<text>›</text></view>
 </view>

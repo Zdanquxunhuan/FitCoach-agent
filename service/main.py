@@ -17,14 +17,13 @@ import uuid
 from typing import Any
 
 import cv2
-import mediapipe as mp
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 from fastapi.responses import FileResponse
-from mediapipe.tasks import python as mp_python
-from mediapipe.tasks.python import vision
 
+from .pose import Pose
+from .cycles import segment
 from . import classify as classify_module
 from . import compare as compare_module
 from . import report as report_builder
@@ -33,7 +32,7 @@ MODEL = os.environ.get(
     "FITCOACH_MODEL",
     r"F:\myproject\FitCoach-agent\.spike\models\pose_landmarker_lite.task",
 )
-ENGINE = "0.2.0"
+ENGINE = "0.3.0"
 REFERENCE_ROM = 140.0
 
 L_SHOULDER, L_ELBOW, L_WRIST = 11, 13, 15
@@ -62,42 +61,11 @@ def angle_at(a, b, c):
     return float(np.degrees(np.arccos(cos)))
 
 
-def smooth(xs: np.ndarray, k: int = 5) -> np.ndarray:
-    if k <= 1:
-        return xs
-    return np.convolve(xs, np.ones(k) / k, mode="same")
-
-
-def turning_points(xs: np.ndarray, min_swing: float = 25.0):
-    pts, direction, last = [], 0, float(xs[0])
-    for i in range(1, len(xs) - 1):
-        if xs[i] >= xs[i - 1] and xs[i] > xs[i + 1] and direction <= 0:
-            if abs(float(xs[i]) - last) < min_swing:
-                continue
-            pts.append((i, "max"))
-            direction, last = 1, float(xs[i])
-        elif xs[i] <= xs[i - 1] and xs[i] < xs[i + 1] and direction >= 0:
-            if abs(float(xs[i]) - last) < min_swing:
-                continue
-            pts.append((i, "min"))
-            direction, last = -1, float(xs[i])
-    return pts
-
-
-def parabola_peak(xs: np.ndarray, i: int) -> float:
-    if i <= 0 or i >= len(xs) - 1:
-        return float(xs[i])
-    a, b, c = float(xs[i - 1]), float(xs[i]), float(xs[i + 1])
-    den = a - 2 * b + c
-    if abs(den) < 1e-9:
-        return b
-    return b - 0.25 * (a - c) * ((a - c) / den)
-
-    
-def analyze(path: str, action: str) -> dict[str, Any]:
+def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
     t_start = time.perf_counter()
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
+        cap.release()
         raise HTTPException(status_code=400, detail="无法解码这个视频文件")
 
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
@@ -105,65 +73,62 @@ def analyze(path: str, action: str) -> dict[str, Any]:
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
     rows: list[dict[str, Any]] = []
-    options = vision.PoseLandmarkerOptions(
-        base_options=mp_python.BaseOptions(model_asset_path=MODEL),
-        running_mode=vision.RunningMode.VIDEO,
-        min_pose_detection_confidence=0.4,
-        min_pose_presence_confidence=0.4,
-        min_tracking_confidence=0.4,
-    )
-    landmarker = vision.PoseLandmarker.create_from_options(options)
+    landmarker = None
+    try:
+        landmarker = Pose(model)
 
-    pose_ms = 0.0
-    index = 0
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        t0 = time.perf_counter()
-        res = landmarker.detect_for_video(
-            mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int(round(index * 1000 / fps))
-        )
-        pose_ms += (time.perf_counter() - t0) * 1000
-        index += 1
+        pose_ms = 0.0
+        index = 0
+        last_ms = -1
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            t0 = time.perf_counter()
+            pts_ms = cap.get(cv2.CAP_PROP_POS_MSEC)
+            ms = round(pts_ms) if np.isfinite(pts_ms) and pts_ms > last_ms else round(index*1000/fps)
+            last_ms = max(last_ms+1, ms)
+            result = landmarker.frame(frame, index, last_ms)
+            pose_ms += (time.perf_counter() - t0) * 1000
+            index += 1
+            if result is None:
+                continue
+            pts, vis = result
 
-        if not res.pose_landmarks:
-            continue
-        lms = res.pose_landmarks[0]
-        pts = [(p.x * width, p.y * height) for p in lms]
-        vis = [p.visibility for p in lms]
+            shoulder_mid = ((pts[L_SHOULDER][0] + pts[R_SHOULDER][0]) / 2,
+                            (pts[L_SHOULDER][1] + pts[R_SHOULDER][1]) / 2)
+            hip_mid = ((pts[L_HIP][0] + pts[R_HIP][0]) / 2, (pts[L_HIP][1] + pts[R_HIP][1]) / 2)
 
-        shoulder_mid = ((pts[L_SHOULDER][0] + pts[R_SHOULDER][0]) / 2,
-                        (pts[L_SHOULDER][1] + pts[R_SHOULDER][1]) / 2)
-        hip_mid = ((pts[L_HIP][0] + pts[R_HIP][0]) / 2, (pts[L_HIP][1] + pts[R_HIP][1]) / 2)
+            torso = float(np.degrees(np.arctan2(abs(shoulder_mid[0] - hip_mid[0]),
+                                                max(1e-6, abs(shoulder_mid[1] - hip_mid[1])))))
+            neck = angle_at(hip_mid, pts[NOSE], shoulder_mid)
+            head_angle = 0.0 if neck is None else 180 - neck
 
-        torso = float(np.degrees(np.arctan2(abs(shoulder_mid[0] - hip_mid[0]),
-                                            max(1e-6, abs(shoulder_mid[1] - hip_mid[1])))))
-        neck = angle_at(hip_mid, pts[NOSE], shoulder_mid)
-        head_angle = 0.0 if neck is None else 180 - neck
-
-        rows.append(
-            {
-                "t": round((index - 1) / fps, 3),
-                "flex_l": 180 - (angle_at(pts[L_SHOULDER], pts[L_ELBOW], pts[L_WRIST]) or 180),
-                "flex_r": 180 - (angle_at(pts[R_SHOULDER], pts[R_ELBOW], pts[R_WRIST]) or 180),
-                "shf_l": 180 - (angle_at(pts[L_HIP], pts[L_SHOULDER], pts[L_ELBOW]) or 180),
-                "shf_r": 180 - (angle_at(pts[R_HIP], pts[R_SHOULDER], pts[R_ELBOW]) or 180),
-                "torso": torso,
-                "wxl": round(pts[L_WRIST][0] / width, 4),
-                "wyl": round(pts[L_WRIST][1] / height, 4),
-                "wxr": round(pts[R_WRIST][0] / width, 4),
-                "wyr": round(pts[R_WRIST][1] / height, 4),
-                "head": head_angle,
-                "pts": pts,
-                "vis_l": min(vis[L_SHOULDER], vis[L_ELBOW], vis[L_WRIST]),
-                "vis_r": min(vis[R_SHOULDER], vis[R_ELBOW], vis[R_WRIST]),
-            }
-        )
-    cap.release()
-    landmarker.close()
-
+            rows.append(
+                {
+                    "idx": len(rows),
+                    "signed": float(np.degrees(np.arctan2(shoulder_mid[0]-hip_mid[0], max(1, hip_mid[1]-shoulder_mid[1])))),
+                    "hips": min(vis[L_HIP], vis[R_HIP]),
+                    "t": last_ms / 1000,
+                    "flex_l": 180 - (angle_at(pts[L_SHOULDER], pts[L_ELBOW], pts[L_WRIST]) or 180),
+                    "flex_r": 180 - (angle_at(pts[R_SHOULDER], pts[R_ELBOW], pts[R_WRIST]) or 180),
+                    "shf_l": 180 - (angle_at(pts[L_HIP], pts[L_SHOULDER], pts[L_ELBOW]) or 180),
+                    "shf_r": 180 - (angle_at(pts[R_HIP], pts[R_SHOULDER], pts[R_ELBOW]) or 180),
+                    "torso": torso,
+                    "wxl": round(pts[L_WRIST][0] / width, 4),
+                    "wyl": round(pts[L_WRIST][1] / height, 4),
+                    "wxr": round(pts[R_WRIST][0] / width, 4),
+                    "wyr": round(pts[R_WRIST][1] / height, 4),
+                    "head": head_angle,
+                    "pts": pts,
+                    "vis_l": min(vis[L_SHOULDER], vis[L_ELBOW], vis[L_WRIST]),
+                    "vis_r": min(vis[R_SHOULDER], vis[R_ELBOW], vis[R_WRIST]),
+                }
+            )
+    finally:
+        cap.release()
+        if landmarker is not None:
+            landmarker.close()
     if len(rows) < 10:
         raise HTTPException(status_code=422, detail="没有检测到足够的人体姿态，请换一段更清晰的视频")
 
@@ -174,54 +139,33 @@ def analyze(path: str, action: str) -> dict[str, Any]:
     side_vis = max(vis_l, vis_r)
     hidden_vis = min(vis_l, vis_r)
 
-    times = np.array([r["t"] for r in rows])
+    observed = sum(r["vis_"+side_key] >= 0.55 for r in rows) / index
+    if observed < 0.55:
+        raise HTTPException(422, "肩、肘或手腕长时间被遮挡，请换到无遮挡的一侧重拍")
 
     # ---- 动作识别（action 传 "auto" 时）----
-    _flex_all = [r["flex_" + side_key] for r in rows]
-    _shf_all = [r["shf_" + side_key] for r in rows]
-    _torso_all = [r["torso"] for r in rows]
-    _wx = [r["wx" + side_key] for r in rows]
-    _wy = [r["wy" + side_key] for r in rows]
+    visible = [r for r in rows if r["vis_"+side_key] >= 0.55]
+    _torso_all = [r["torso"] for r in visible]
+    _wx = [r["wx" + side_key] for r in visible]
+    _wy = [r["wy" + side_key] for r in visible]
+    # Classification thresholds were fitted on frame-normalized travel.
     _hand_dx = max(_wx) - min(_wx)
     _hand_dy = max(_wy) - min(_wy)
     _feats = classify_module.features(
-        rows, side_key, _hand_dx, _hand_dy, max(_torso_all) - min(_torso_all), height
+        visible, side_key, _hand_dx, _hand_dy, max(_torso_all) - min(_torso_all), height
     )
-    detected = None
+    detected = classify_module.classify(_feats)
     if action == "auto":
-        detected = classify_module.classify(_feats)
         action = detected["action"]
-
-    # 反向飞鸟几乎不靠屈肘，切分信号改用肩部开合；其余动作仍用肘角
-    if action == "reverse_fly":
-        flex = np.array([r["shf_" + side_key] for r in rows])
     else:
-        flex = np.array([r["flex_" + side_key] for r in rows])
-    flex_s = smooth(flex, 5)
-    pts = turning_points(flex_s)
+        detected["ambiguous"] = None
 
-    reps: list[dict[str, Any]] = []
-    for (i0, k0), (i1, k1) in zip(pts, pts[1:]):
-        if k0 == "min" and k1 == "max":
-            reps.append(
-                {
-                    "bottom": round(parabola_peak(-flex_s, i0) * -1, 1),
-                    "top": round(parabola_peak(flex_s, i1), 1),
-                    "up_s": round(float(times[i1] - times[i0]), 2),
-                    "t_top": round(float(times[i1]), 2),
-                    "i0": int(i0),
-                    "i1": int(i1),
-                }
-            )
-        elif k0 == "max" and k1 == "min" and reps:
-            reps[-1]["down_s"] = round(float(times[i1] - times[i0]), 2)
-            reps[-1]["t_bottom_next"] = round(float(times[i1]), 2)
-
-    # A rep whose top is not above its bottom means the angle series is
-    # inverted or the pose was unreliable; never report it as a repetition.
-    reps = [r for r in reps if r["top"] > r["bottom"] + 10]
-
+    reps, partial = segment(rows, side_key, action == "reverse_fly")
+    if not reps:
+        raise HTTPException(422, "未找到完整往返，请拍清肩、肘和手腕，保留起始与回放过程")
     caveats = []
+    if partial:
+        caveats.append(f"有 {partial} 段未观察到完整回放，未计入次数")
     if side_vis < 0.6:
         caveats.append("工作侧可见度偏低，角度噪声较大")
     if hidden_vis < 0.6:
@@ -229,32 +173,25 @@ def analyze(path: str, action: str) -> dict[str, Any]:
     if len(reps) < 2:
         caveats.append("完整重复少于 2 次，不做稳定性结论")
 
-    bottom = min((r["bottom"] for r in reps), default=None)
-    top = max((r["top"] for r in reps), default=None)
+    bottom = float(np.median([r["bottom"] for r in reps]))
+    top = float(np.median([r["top"] for r in reps]))
     coverage = round((top - bottom) / REFERENCE_ROM, 3) if reps and bottom is not None else None
     ups = [r["up_s"] for r in reps]
     downs = [r["down_s"] for r in reps if r.get("down_s")]
     tempo = round(float(np.mean(downs) / np.mean(ups)), 2) if downs and ups else None
 
-    torso_range = float(max((r["torso"] for r in rows), default=0) - min((r["torso"] for r in rows), default=0))
-    head_angle = float(np.mean([r["head"] for r in rows])) if rows else 0.0
-    head_range = float(max((r["head"] for r in rows), default=0) - min((r["head"] for r in rows), default=0))
-    shoulder_swing = 0.0
-    if reps:
-        swings = []
-        for r in reps:
-            seg = [x["shf_" + side_key] for x in rows[r["i0"]: r["i1"] + 1]]
-            if seg:
-                swings.append(max(seg) - min(seg))
-        shoulder_swing = float(np.mean(swings)) if swings else 0.0
+    torsos = [r["torso"] for r in reps if r["torso"] is not None]
+    torso_range = float(np.median(torsos)) if torsos else 0.0
+    head_angle = float(np.mean([r["head"] for r in rows]))
+    head_range = float(np.ptp([r["head"] for r in rows]))
+    shoulder_swing = float(np.median([r["swing"] for r in reps]))
+    duration = round(last_ms/1000 + 1/fps, 2)
 
-    duration = round(len(rows) / fps, 2)
-
-    # 关键帧：取第一次重复的底部、顶部、回放中点，归一化后给前端画骨架对比
+    # Use the cycle nearest the median and sample release after the peak.
     keyframes = {}
     if reps:
-        r0 = reps[0]
-        i_mid = r0["i0"] + max(1, (r0["i1"] - r0["i0"]) // 2)
+        r0 = min(reps, key=lambda r: abs(r["top"]-top)+abs(r["bottom"]-bottom))
+        i_mid = (r0["i1"] + r0["i2"]) // 2
 
         def _norm(idx: int):
             if idx < 0 or idx >= len(rows):
@@ -272,14 +209,7 @@ def analyze(path: str, action: str) -> dict[str, Any]:
             "peak": _norm(min(r0["i1"], len(rows) - 1)),
             "release": _norm(min(i_mid, len(rows) - 1)),
         }
-    # 手部行程方向：弯举手往上走（纵向），划船手往身体走（横向）。
-    def _travel(key: str) -> tuple[float, float]:
-        xs = [r["wx" + side_key] for r in rows]
-        ys = [r["wy" + side_key] for r in rows]
-        return (max(xs) - min(xs), max(ys) - min(ys))
-
-    hand_dx, hand_dy = _travel("")
-    vertical_ratio = float(hand_dy / max(hand_dx, 1e-4))
+    vertical_ratio = _feats["hand_vertical_ratio"]
     metrics = {
         "action": action,
         "duration_s": duration,
@@ -300,6 +230,8 @@ def analyze(path: str, action: str) -> dict[str, Any]:
 
     coach = report_builder.build(metrics)
     warning = _action_mismatch(action, vertical_ratio, shoulder_swing)
+    if detected["action"].split("_")[0] != action.split("_")[0] and detected["confidence"] >= 65:
+        warning = {"suspected": detected["action"], "message": "画面与所选动作可能不符，请核对动作后再比较。"}
     if warning:
         coach["limitations"].insert(0, warning["message"])
         coach["warning"] = warning
@@ -307,16 +239,18 @@ def analyze(path: str, action: str) -> dict[str, Any]:
     return {
         "analysis_id": uuid.uuid4().hex,
         "action": action,
-        "engine": {"version": ENGINE, "model": os.path.basename(MODEL)},
+        "engine": {"version": ENGINE, "model": os.path.basename(model)},
         "video": {"duration_s": duration, "fps": round(fps, 2), "size": [width, height]},
         "quality": {
             "side": side,
+            "observed": round(observed, 3),
+            "partial": partial,
             "visibility": round(side_vis, 2),
             "hidden_visibility": round(hidden_vis, 2),
             "caveats": caveats,
         },
         "rep_count": len(reps),
-        "reps": [{k: v for k, v in r.items() if k not in ("i0", "i1")} for r in reps],
+        "reps": [{k: v for k, v in r.items() if k not in ("i0", "i1", "i2")} for r in reps],
         "metrics": {
             "bottom_flex": metrics["bottom_flex"],
             "top_flex": metrics["top_flex"],
@@ -441,7 +375,8 @@ async def create_analysis(file: UploadFile = File(...), action: str = Form("curl
         with open(tmp_path, "wb") as fh:
             shutil.copyfileobj(file.file, fh)
         size = os.path.getsize(tmp_path)
-        digest = hashlib.md5(open(tmp_path, "rb").read()).hexdigest()[:10]
+        with open(tmp_path, "rb") as source:
+            digest = hashlib.file_digest(source, "md5").hexdigest()[:10]
         result = analyze(tmp_path, action)
         print(
             f"[analysis] id={result['analysis_id']} md5={digest} bytes={size} "
