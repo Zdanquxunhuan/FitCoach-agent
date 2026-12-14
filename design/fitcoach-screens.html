@@ -184,7 +184,7 @@ body{
 
 
 /* 对比双帧里的简化姿态 */
-.stick{height:92px;display:flex;align-items:flex-end;justify-content:center;gap:6px;margin:6px 0}
+.stick-old{height:92px;display:flex;align-items:flex-end;justify-content:center;gap:6px;margin:6px 0}
 .stick i{display:block;background:#163e42;border-radius:6px;width:9px}
 .stick i:nth-child(1){height:58px;background:#0a7268}
 .stick i:nth-child(2){height:72px}
@@ -410,12 +410,12 @@ strong{font-size:16px;font-weight:700}
             <div class="pair">
               <div class="frame">
                 <span class="cap-t">上次</span>
-                <div class="stick"><i></i><i></i><i></i></div>
+                <svg viewBox="0 0 120 150" width="100%" height="96"><g stroke="#8fb8b0" stroke-width="1.6" fill="#d8ece6" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="22" r="11" fill="#e6d2c2"/><path d="M60 34V78"/><path d="M60 36L44 70M60 36L78 70" fill="none" stroke-width="9"/><path d="M60 78L46 122M60 78L74 122" fill="none" stroke-width="11"/><path d="M46 122v14M74 122v14" fill="none" stroke-width="9"/></g><rect x="47" y="34" width="26" height="46" rx="13" fill="#d8ece6" stroke="#8fb8b0" stroke-width="1.6"/></svg>
                 <span class="cap-b">上身晃得多</span>
               </div>
               <div class="frame">
                 <span class="cap-t">本次</span>
-                <div class="stick"><i></i><i></i><i></i></div>
+                <svg viewBox="0 0 120 150" width="100%" height="96"><g stroke="#0a7268" stroke-width="1.6" fill="#bfe8db" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="22" r="11" fill="#e0b894"/><path d="M60 34V76"/><path d="M60 36L40 66M60 36L80 66" fill="none" stroke-width="9"/><path d="M60 76L48 122M60 76L72 122" fill="none" stroke-width="11"/><path d="M48 122v14M72 122v14" fill="none" stroke-width="9"/></g><rect x="47" y="34" width="26" height="44" rx="13" fill="#bfe8db" stroke="#0a7268" stroke-width="1.6"/></svg>
                 <span class="cap-b">上身很稳</span>
               </div>
             </div>
