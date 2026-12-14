@@ -73,8 +73,20 @@ Page({
     percent: 0,
     error: "",
     result: null,
+    actionLabel: "坐姿划船",
     phase: 1,
     phaseLabels: ["起始", "拉到位", "回放"],
+  },
+
+  pickAction() {
+    const keys = ACTIONS.map((a) => a.key);
+    const names = ACTIONS.map((a) => a.name);
+    wx.showActionSheet({
+      itemList: names,
+      success: (res) => {
+        this.setData({ action: keys[res.tapIndex], actionLabel: names[res.tapIndex] });
+      },
+    });
   },
 
   chooseAction(e) {
@@ -226,6 +238,14 @@ cmp.dimensions = (cmp.dimensions || []).map((d) =>
         ctx.fillText("之前", w * 0.25 - 12, 18);
         ctx.fillText("现在", w * 0.75 - 12, 18);
       });
+  },
+
+  goReport() {
+    wx.navigateTo({ url: "/pages/report/report" });
+  },
+
+  goChallenge() {
+    wx.navigateTo({ url: "/pages/challenge/challenge" });
   },
 
   reset() {

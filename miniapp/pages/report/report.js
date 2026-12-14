@@ -57,6 +57,9 @@ demoNote: "",
     detectedNote: "",
     lastVideoPath: "",
     observation: "",
+    dateText: "",
+    basisOpen: false,
+    basisText: "",
     cue: "",
     cueBody: "",
   },
@@ -86,6 +89,12 @@ detectedName: (payload.detected && payload.detected.name) || "",
 observation: (r.issues && r.issues.length)
         ? r.issues[0].title + "——" + (r.issues[0].why || "")
         : (r.final || r.verdict || ""),
+      dateText: new Date().getMonth() + 1 + " 月 " + new Date().getDate() + " 日",
+      basisText:
+        (r.checks || [])
+          .filter((c) => c.grade === "待改善" || c.grade === "待确认")
+          .map((c) => c.label + "：" + c.detail)
+          .join("　") || (r.final || ""),
       cue: (r.issues && r.issues.length) ? (r.issues[0].advice || "") : "",
       cueBody: (r.issues && r.issues.length) ? (r.issues[0].why || "") : "",
       issues: r.issues || [],
@@ -220,7 +229,11 @@ observation: (r.issues && r.issues.length)
     });
   },
 
-goCompare() {
+toggleBasis() {
+    this.setData({ basisOpen: !this.data.basisOpen });
+  },
+
+  goCompare() {
     wx.navigateTo({ url: "/pages/compare/compare" });
   },
 

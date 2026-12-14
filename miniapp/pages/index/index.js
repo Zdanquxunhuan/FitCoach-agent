@@ -30,6 +30,7 @@ pending: null,
     challenge: null,
     challengePercent: 0,
     challengeNext: "",
+    challengeName: "",
     lastReport: null,
     lastShort: "",
   },
@@ -46,10 +47,11 @@ loadSide() {
         hasChallenge: true,
         challenge: ch,
         challengePercent: Math.round((done / ch.goals.length) * 100),
-        challengeNext: (ch.goals.find((g) => !g.done) || ch.goals[0]).label || "",
+        challengeName: ch.actionName || "",
+        challengeNext: "下一步 · " + ((ch.goals.find((g) => !g.done) || ch.goals[0]).label || ""),
       });
     } else {
-      this.setData({ hasChallenge: false, challenge: null });
+      this.setData({ hasChallenge: false, challenge: null, challengeName: "", challengeNext: "" });
     }
 
     const last = wx.getStorageSync("lastReport");

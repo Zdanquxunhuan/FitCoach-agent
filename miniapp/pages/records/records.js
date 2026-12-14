@@ -18,6 +18,9 @@ Page({
   data: {
     apiBase: "",
     records: [],
+    challengeName: "",
+    challengePercent: 0,
+    challengeProgress: "",
     hasChallenge: false,
     challenge: null,
   },
@@ -59,9 +62,21 @@ onShow() {
     }
 
     const ch = wx.getStorageSync("fitcoach_challenge");
+    let percent = 0;
+    let progress = "";
+    let name = "";
+    if (ch && ch.goals && ch.goals.length) {
+      const done = ch.goals.filter((g) => g.done).length;
+      percent = Math.round((done / ch.goals.length) * 100);
+      progress = "已达成 " + done + " / " + ch.goals.length + " 项改善目标";
+      name = ch.actionName || "";
+    }
     this.setData({
       records,
       hasChallenge: !!(ch && ch.goals && ch.goals.length),
+      challengeName: name,
+      challengePercent: percent,
+      challengeProgress: progress,
       challenge: ch || null,
     });
   },

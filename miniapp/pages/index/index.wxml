@@ -1,73 +1,84 @@
 <view class="bar">
-  <text class="logo">FitCoach</text>
-  <text class="cap">••• │ ⊙</text>
+  <view class="logo">FitCoach</view>
+  <view class="cap">•••<text class="cap-div">◉</text></view>
 </view>
 
-<view class="wrap with-nav">
-  <view class="hero">
-    <text class="hero-title">今天练什么？</text>
-    <text class="hero-sub">拍一段动作视频，AI 帮你看细节</text>
+<view class="body with-tabs">
+  <view class="card upload">
+    <view class="hero">
+      <text class="hero-title">今天练什么？</text>
+      <text class="hero-sub">拍一段 10–30 秒视频</text>
+    </view>
+    <view class="pad">
+      <view class="btn" bindtap="pick">▣ {{busy ? '处理中…' : '选择视频'}}</view>
+      <view class="tips">
+        <view class="tips-item"><view class="tips-icon">◧</view><text>侧面拍摄</text></view>
+        <view class="tips-item"><view class="tips-icon">◯</view><text>全身入镜</text></view>
+        <view class="tips-item"><view class="tips-icon">☀</view><text>光线充足</text></view>
+      </view>
+      <view class="center">
+        <view class="link" bindtap="goCompare">▶ 体验前后对比</view>
+      </view>
+    </view>
   </view>
 
-  <view class="tips">
-    <view class="tips-item"><view class="tips-icon">◧</view><text>侧面拍摄</text></view>
-    <view class="tips-item"><view class="tips-icon">◯</view><text>全身入镜</text></view>
-    <view class="tips-item"><view class="tips-icon">☀</view><text>光线充足</text></view>
-  </view>
-
-  <view class="btn" bindtap="pick">{{busy ? '处理中…' : '选择视频'}}</view>
-
-  <view class="link" bindtap="goCompare" style="text-align:center">体验前后对比 ›</view>
-
-  <view class="progress progress-light" wx:if="{{busy}}">
+  <view class="progress" wx:if="{{busy}}">
     <view class="bar" style="width: {{percent}}%"></view>
   </view>
   <view class="status" wx:if="{{status}}">{{status}}</view>
-  <view class="size" wx:if="{{sizeText && busy}}">{{sizeText}} · 自动压缩后上传</view>
+  <view class="size" wx:if="{{sizeText && busy}}">{{sizeText}}</view>
   <view class="error" wx:if="{{error}}">{{error}}</view>
 
-  <view class="confirm" wx:if="{{pending}}">
+  <block wx:if="{{pending}}">
+    <view class="h2">确认训练动作</view>
+    <view class="small" style="margin-bottom:20rpx">请核对动作，再查看报告。</view>
     <view class="card">
-      <text class="confirm-k">确认训练动作</text>
-      <view class="confirm-v">{{pending.name}}<text class="confirm-p" wx:if="{{pending.confidence}}"> · {{pending.confidence}}%</text></view>
-      <text class="confirm-note" wx:if="{{pending.note}}">{{pending.note}}</text>
-      <text class="confirm-note" wx:if="{{pending.warning}}">{{pending.warning}}</text>
       <view class="field">
         <text class="field-k">训练动作</text>
-        <text class="field-v">{{actionName}}</text>
+        <text class="field-v">{{pending.name}}</text>
       </view>
-      <view class="btn-row">
-        <view class="btn line" bindtap="changePending">更改动作</view>
-        <view class="btn grow" bindtap="confirmPending">确认，查看报告</view>
+      <view class="small" wx:if="{{pending.note}}">{{pending.note}}</view>
+      <view class="small" wx:if="{{pending.warning}}">{{pending.warning}}</view>
+      <view class="row" style="margin-top:24rpx">
+        <view class="btn line" style="flex:1" bindtap="changePending">更改动作</view>
+        <view class="btn" style="flex:1.4;margin-left:16rpx" bindtap="confirmPending">确认，查看报告</view>
       </view>
+    </view>
+  </block>
+
+  <view class="row" style="margin-top:36rpx">
+    <text class="h2">继续上次挑战</text>
+    <view class="link" bindtap="goChallenge">我的挑战 ›</view>
+  </view>
+  <view class="card">
+    <view class="item" bindtap="goChallenge">
+      <view class="grow">
+        <text class="b">{{challengeName || '还没有挑战'}}</text>
+        <text class="small">{{challengeNext || '完成一次分析后建立挑战'}}</text>
+      </view>
+      <view class="circle" wx:if="{{hasChallenge}}"><text>{{challengePercent}}%</text></view>
     </view>
   </view>
 
-  <view class="card" wx:if="{{hasChallenge}}" bindtap="goChallenge">
-    <view class="ch-head">
-      <view>
-        <text class="confirm-k">继续上次挑战</text>
-        <view class="item-name" style="margin-top:6rpx">{{challenge.actionName}}</view>
-      </view>
-      <view class="circle"><view class="circle-inner">{{challengePercent}}%</view></view>
-    </view>
-    <view class="sub" style="margin-top:12rpx">下一步 · {{challengeNext}}</view>
+  <view class="row" style="margin-top:36rpx">
+    <text class="h2">最近分析</text>
+    <view class="link" bindtap="goRecords">全部记录 ›</view>
   </view>
-
-  <view class="h2" wx:if="{{lastReport}}">最近分析</view>
   <view class="card" wx:if="{{lastReport}}" bindtap="openLast">
-    <view class="item" style="padding-top:0">
-      <view class="icon-box">{{lastShort}}</view>
-      <view class="item-main">
-        <text class="item-name">{{lastReport.action_name}}</text>
-        <text class="item-sub">{{lastReport.verdict}} · {{lastReport.rep_count}} 次重复</text>
+    <view class="item">
+      <view class="grow">
+        <text class="b">{{lastReport.action_name}}</text>
+        <text class="small">{{lastReport.verdict}} · {{lastReport.rep_count}} 次重复</text>
       </view>
-      <text class="text-btn">查看 ›</text>
+      <text class="on">›</text>
     </view>
+  </view>
+  <view class="card" wx:else>
+    <view class="small">还没有记录，先拍一段视频吧。</view>
   </view>
 </view>
 
-<view class="tabs">
+<view class="tabs fixed-bottom">
   <view class="tab on"><text class="tab-icon">◎</text>动作分析</view>
   <view class="tab" bindtap="goRecords"><text class="tab-icon">≡</text>训练记录</view>
 </view>

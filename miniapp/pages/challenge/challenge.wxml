@@ -1,44 +1,44 @@
 <view class="bar">
-  <view class="logo"><text class="back" bindtap="goHome">‹</text>FitCoach</view>
-  <text class="cap">••• │ ⊙</text>
+  <view class="back-btn" bindtap="goHome">‹</view>
+  <text class="bar-title">我的挑战</text>
+  <view class="cap">•••<text class="cap-div">◉</text></view>
 </view>
 
-<view class="wrap">
-  <view class="h1">我的挑战</view>
-  <view class="muted">每次解决一个动作问题，见证自己的进步。</view>
+<view class="body with-footer">
+  <text class="h1">我的挑战</text>
 
   <block wx:if="{{hasChallenge}}">
-    <view class="card challenge-card">
-      <view class="ch-head">
-        <text class="ch-title">{{challenge.actionName}}优化挑战</text>
-        <text class="ch-tag">{{percentDone}}%</text>
-      </view>
-      <view class="progress" style="margin-top: 14rpx;">
-        <view class="bar" style="width: {{percentDone}}%"></view>
-      </view>
-      <view class="ch-sub">已完成 {{doneCount}} / {{total}} 项动作改善目标</view>
+    <view class="card dark" style="margin-top:24rpx">
+      <view class="lime">⚑　进行中</view>
+      <view class="h1">{{challenge.actionName}}</view>
+      <view class="progress"><view class="bar" style="width: {{percentDone}}%"></view></view>
+      <text class="small">已达成 {{doneCount}} / {{total}} 项改善目标</text>
+    </view>
 
-      <view class="task" wx:for="{{challenge.goals}}" wx:key="label">
-        <text class="task-icon {{item.done ? 'ok' : ''}}">{{item.done ? '✓' : '○'}}</text>
-        <view class="task-info">
-          <text class="task-name">{{item.label}}</text>
-          <text class="task-desc">{{item.text}}</text>
+    <view class="h2">动作目标</view>
+    <view class="card">
+      <view class="item" wx:for="{{challenge.goals}}" wx:key="label">
+        <view class="icon">{{item.done ? '✓' : '○'}}</view>
+        <view class="grow">
+          <text class="b">{{item.label}}</text>
+          <text class="small">{{item.text}}</text>
         </view>
-        <text class="badge {{item.done ? 'ok' : 'amber'}}">{{item.done ? '达成' : '进行中'}}</text>
+        <text class="pill {{item.done ? '' : 'orange'}}">{{item.done ? '已达成' : '进行中'}}</text>
       </view>
     </view>
 
-    <view class="btn" bindtap="submit" disabled="{{busy}}">{{busy ? step : '提交挑战视频'}}</view>
-    <view class="progress" wx:if="{{busy}}">
-      <view class="bar" style="width: {{percent}}%"></view>
+    <view class="card green">
+      <view class="h3">怎样完成挑战？</view>
+      <view class="p">用相近的角度再拍一组同样的动作。对比两次表现，看看目标有没有达成。</view>
     </view>
-    <view class="hint">上传一段新的训练视频，AI 会和你建立挑战时的表现对比，验证目标是否达成。</view>
+
+    <view class="note">挑战按动作改善情况计算，与打卡次数无关。</view>
   </block>
 
   <block wx:else>
-    <view class="card">
-      <view class="empty-title">还没有进行中的挑战</view>
-      <view class="empty-sub">先去首页做一次动作分析，回来就能用它建立挑战——系统会把你需要改善的地方变成 3 个目标。</view>
+    <view class="card" style="margin-top:24rpx">
+      <view class="h3">还没有进行中的挑战</view>
+      <view class="p">先去首页做一次动作分析，回来就能用它建立挑战——系统会把你需要改善的地方变成 3 个目标。</view>
     </view>
     <view class="btn" bindtap="startFromLast">用最近一次分析建立挑战</view>
   </block>
@@ -46,31 +46,24 @@
   <view class="error" wx:if="{{error}}">{{error}}</view>
 
   <block wx:if="{{result}}">
-    <view class="verdict {{result.status === 'done' ? 'is-done' : ''}}">
-      <text class="verdict-line">挑战验收</text>
-      <text class="verdict-title">{{result.status === 'done' ? '你做到了！' : result.status === 'unknown' ? '这次还不能确认' : '再努力一点点'}}</text>
-      <text class="verdict-sub">{{result.summary}}</text>
+    <view class="card dark" style="margin-top:24rpx">
+      <view class="lime">挑战验收</view>
+      <view class="h1">{{result.status === 'done' ? '你做到了！' : result.status === 'unknown' ? '这次还不能确认' : '再努力一点点'}}</view>
+      <view class="p">{{result.summary}}</view>
     </view>
-
     <view class="card">
-      <view class="task" wx:for="{{result.goals}}" wx:key="label">
-        <text class="task-icon {{item.done ? 'ok' : ''}}">{{item.done ? '✓' : '○'}}</text>
-        <view class="task-info">
-          <text class="task-name">{{item.label}}</text>
-          <text class="task-desc">{{item.before}} → {{item.after}}</text>
+      <view class="item" wx:for="{{result.goals}}" wx:key="label">
+        <view class="icon">{{item.done ? '✓' : '○'}}</view>
+        <view class="grow">
+          <text class="b">{{item.label}}</text>
+          <text class="small">{{item.before}} → {{item.after}}</text>
         </view>
-        <text class="badge {{item.done ? 'ok' : 'amber'}}">{{item.verdict}}</text>
+        <text class="pill {{item.done ? '' : 'orange'}}">{{item.verdict}}</text>
       </view>
     </view>
-
-    <view class="conclusion">
-      <view class="k">下一次训练任务</view>
-      <view class="t">{{result.nextGoal}}</view>
-    </view>
   </block>
+</view>
 
-  <view class="foot" wx:if="{{hasChallenge}}">
-    <text bindtap="resetChallenge" class="link">重新建立挑战</text>
-  </view>
-  <view class="foot">挑战进度取决于实际动作变化，不以打卡次数计算。</view>
+<view class="footer fixed-bottom">
+  <view class="btn" bindtap="submit">{{busy ? step : '▣ 提交挑战视频'}}</view>
 </view>
