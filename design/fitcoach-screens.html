@@ -169,6 +169,19 @@ body{
   .screens{grid-template-columns:1fr}
   .phone{width:100%;max-width:375px}
 }
+/* 上传卡（参考结构） */
+.card.upload{padding:0 0 16px;overflow:hidden;margin-top:4px}
+.pad{padding:16px 16px 0}
+.center{text-align:center}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row .grow{flex:1;min-width:0}
+.row .h2{margin:0}
+.b{font-size:15px;font-weight:700;display:block}
+.small{color:var(--m);font-size:13px;display:block;margin-top:2px}
+.fold-sum{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700;padding:4px 0}
+.fold-sum .mark{color:var(--g)}
+.circle{background:conic-gradient(#008575 67%,#dfeee9 0)}
+
 </style>
 </head>
 <body>
@@ -229,27 +242,28 @@ body{
       <div class="phone">
         <div class="bar"><span class="logo">FitCoach</span><span class="cap">••• │ ⊙</span></div>
         <div class="body">
-          <div class="hero"><span class="hero-title">今天练什么？</span><span class="hero-sub">拍一段动作视频，AI 帮你看细节</span></div>
-          <div class="tips">
-            <div class="tips-item"><span class="tips-icon">◧</span>侧面拍摄</div>
-            <div class="tips-item"><span class="tips-icon">◯</span>全身入镜</div>
-            <div class="tips-item"><span class="tips-icon">☀</span>光线充足</div>
-          </div>
-          <button class="btn">选择视频</button>
-          <div class="link">体验前后对比 ›</div>
-
-          <div class="card">
-            <div class="ch-head">
-              <div>
-                <span class="confirm-k">继续上次挑战</span>
-                <div class="item-name" style="margin-top:3px">坐姿划船</div>
+          <div class="card upload">
+            <div class="hero"><span class="hero-title">今天练什么？</span><span class="hero-sub">拍一段 10–30 秒视频</span></div>
+            <div class="pad">
+              <button class="btn">▣ 选择视频</button>
+              <div class="tips">
+                <div class="tips-item"><span class="tips-icon">◧</span>侧面拍摄</div>
+                <div class="tips-item"><span class="tips-icon">◯</span>全身入镜</div>
+                <div class="tips-item"><span class="tips-icon">☀</span>光线充足</div>
               </div>
+              <div class="center"><div class="link">▶ 体验前后对比</div></div>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:18px"><span class="h2">继续上次挑战</span><span class="link" style="padding:0">我的挑战 ›</span></div>
+          <div class="card">
+            <div class="item">
+              <div class="grow"><span class="b">坐姿划船</span><span class="small">下一步 · 拉到位幅度</span></div>
               <div class="circle"><div class="circle-inner">67%</div></div>
             </div>
-            <div class="sub" style="margin-top:6px">下一步 · 拉到位幅度</div>
           </div>
 
-          <div class="h2">最近分析</div>
+          <div class="row" style="margin-top:18px"><span class="h2">最近分析</span><span class="link" style="padding:0">全部记录 ›</span></div>
           <div class="card">
             <div class="item" style="padding-top:0">
               <div class="icon-box">划船</div>
