@@ -1,3 +1,4 @@
+<import src="../../evidence.wxml"/>
 <import src="../../tabs.wxml"/>
 <template name="meter">
   <view class="meter">
@@ -30,10 +31,10 @@
     <view class="small">{{challenge.date}}</view>
     <view class="card green">
       <text class="on">{{challenge.finished?'✓ 已完成':'本次表现'}}</text>
-      <view class="h2">{{evidence.headline || result.simple.lead}}</view>
+      <view class="h2">{{(evidence && evidence.headline) || result.simple.lead}}</view>
       <view class="p">{{result.summary}}</view>
     </view>
-    <view class="card" wx:if="{{evidence}}"><frame-evidence model="{{evidence}}"/></view>
+    <view class="card" wx:if="{{evidence}}"><template is="comparisonEvidence" data="{{model:evidence}}"/></view>
   </block>
   <view wx:else class="card dark">
     <view class="lime">{{challenge.finished?'✓ 挑战已完成':'⚑ 下次重点'}}</view>

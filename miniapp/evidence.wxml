@@ -1,0 +1,31 @@
+<template name="comparisonEvidence">
+<block wx:if="{{model}}">
+  <block wx:if="{{model.pair.length}}">
+    <view class="ev-title">回放阶段对照<text>点图放大</text></view>
+    <view class="ev-tabs">
+      <view wx:for="{{model.phases}}" wx:key="key" class="{{index === model.index ? 'ev-chosen' : ''}}" data-index="{{index}}" bindtap="evSelect">{{item.label}}</view>
+    </view>
+    <view class="ev-photos">
+      <view class="ev-shot" wx:for="{{model.pair}}" wx:key="name" data-index="{{index}}" bindtap="evEnlarge">
+        <view class="ev-caption">{{item.name}} · 第 {{item.rep}} 次</view>
+        <image mode="widthFix" src="{{item.src}}" binderror="evUnavailable"/>
+        <view class="ev-stamp">回放 {{item.elapsed}} 秒</view>
+      </view>
+    </view>
+    <view class="ev-legend"><text class="ev-joint">●</text> 肩、肘　<text class="ev-wrist">●</text> 手腕　<text class="ev-trail">•••</text> 已走轨迹</view>
+  </block>
+  <view wx:else class="ev-legend">缺少配对实拍帧，仅展示已有记录。</view>
+  <block wx:if="{{model.bars.length}}">
+    <view class="ev-title">平均回放用时<text>仅统计完整往返</text></view>
+    <view class="ev-barrow" wx:for="{{model.bars}}" wx:key="label">
+      <text>{{item.label}}</text><view class="ev-track"><view class="ev-fill {{index ? 'ev-green' : ''}}" style="width:{{item.width}}%"></view></view><text>{{item.value}} 秒</text>
+    </view>
+    <view class="ev-delta" wx:if="{{!model.headline}}">{{model.change}}</view>
+  </block>
+  <view class="ev-zoom" wx:if="{{model.zoom}}" bindtap="evClose">
+    <view>{{model.zoom.name}} · 第 {{model.zoom.rep}} 次 · 视频第 {{model.zoom.time}} 秒</view>
+    <image mode="aspectFit" src="{{model.zoom.src}}"/>
+    <view>回放 {{model.zoom.elapsed}} 秒　·　轻触关闭</view>
+  </view>
+</block>
+</template>

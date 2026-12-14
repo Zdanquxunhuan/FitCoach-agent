@@ -92,7 +92,15 @@ function compare(before, after) {
     data:{before_id:before,after_id:after},
     success(r) {
       if (r.statusCode === 200 && r.data && r.data.simple) return resolve(r.data);
-      if (r.statusCode === 404 && get(before) && get(after)) return resolve(localCompare(get(before),get(after)));
+      if (r.statusCode === 404) {
+        try {
+          const a = get(before), b = get(after);
+          if (a && b) return resolve(localCompare(a,b));
+        } catch (_) {
+          return reject(new Error("历史报告不完整，请重新选择记录"));
+        }
+        return reject(new Error("未找到两份完整报告，请重新选择记录"));
+      }
       reject(new Error((r.data && r.data.detail) || "对比失败，请稍后再试"));
     },
     fail:e => reject(new Error(e.errMsg || "网络异常"))
