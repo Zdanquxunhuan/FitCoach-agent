@@ -25,15 +25,52 @@ Page({
     apiBase: "",
     sizeText: "",
     lastVideo: false,
-    pending: null,
+pending: null,
+    hasChallenge: false,
+    challenge: null,
+    challengePercent: 0,
+    challengeNext: "",
+    lastReport: null,
+    lastShort: "",
   },
 
-onLoad() {
+  onLoad() {
     this.setData({ apiBase: app.getApiBase() });
+  },
+
+loadSide() {
+    const ch = wx.getStorageSync("fitcoach_challenge");
+    if (ch && ch.goals && ch.goals.length) {
+      const done = ch.goals.filter((g) => g.done).length;
+      this.setData({
+        hasChallenge: true,
+        challenge: ch,
+        challengePercent: Math.round((done / ch.goals.length) * 100),
+        challengeNext: (ch.goals.find((g) => !g.done) || ch.goals[0]).label || "",
+      });
+    } else {
+      this.setData({ hasChallenge: false, challenge: null });
+    }
+
+    const last = wx.getStorageSync("lastReport");
+    if (last && last.report) {
+      const map = { 站姿杠铃弯举: "弯举", 绳索弯举: "绳索", 坐姿划船: "划船", 双臂独立式器械高位下拉: "下拉", 龙门架站姿反向飞鸟: "飞鸟" };
+      this.setData({
+        lastReport: last.report,
+        lastShort: map[last.report.action_name] || "动作",
+      });
+    } else {
+      this.setData({ lastReport: null });
+    }
+  },
+
+  openLast() {
+    wx.navigateTo({ url: "/pages/report/report" });
   },
 
   onShow() {
     // 报告页判定识别错了，从这里带着视频重新分析
+    this.loadSide();
     const pending = wx.getStorageSync("pendingReanalyze");
     if (pending && pending.path) {
       wx.removeStorageSync("pendingReanalyze");

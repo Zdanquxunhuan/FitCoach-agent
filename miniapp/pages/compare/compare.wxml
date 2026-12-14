@@ -1,6 +1,6 @@
-<view class="nav">
-  <view class="brand"><text class="back" bindtap="reset">‹</text>FitCoach</view>
-  <text class="capsule">••• │ ⊙</text>
+<view class="bar">
+  <view class="logo"><text class="back" bindtap="reset">‹</text>FitCoach</view>
+  <text class="cap">••• │ ⊙</text>
 </view>
 
 <view class="wrap">

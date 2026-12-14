@@ -1,6 +1,6 @@
-<view class="nav">
-  <text class="brand">FitCoach</text>
-  <text class="capsule">••• │ ⊙</text>
+<view class="bar">
+  <text class="logo">FitCoach</text>
+  <text class="cap">••• │ ⊙</text>
 </view>
 
 <view class="wrap with-nav">
@@ -9,7 +9,7 @@
     <text class="text-btn" bindtap="goChallenge">我的挑战 ›</text>
   </view>
 
-  <view class="active" wx:if="{{hasChallenge}}" bindtap="goChallenge">
+  <view class="card green" wx:if="{{hasChallenge}}" bindtap="goChallenge">
     <text class="active-k">进行中的挑战</text>
     <view class="line">
       <text class="active-t">{{challenge.actionName}} · {{challenge.goals[0].label}}</text>
@@ -42,7 +42,7 @@
   <view class="foot">当前记录只保存在本机；服务端历史随数据库上线。</view>
 </view>
 
-<view class="nav-bottom">
-  <text class="tab" bindtap="goHome">动作分析</text>
-  <text class="tab sel">训练记录</text>
+<view class="tabs">
+  <view class="tab" bindtap="goHome"><text class="tab-icon">◎</text>动作分析</view>
+  <view class="tab on"><text class="tab-icon">≡</text>训练记录</view>
 </view>

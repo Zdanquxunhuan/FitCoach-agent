@@ -1,32 +1,34 @@
-<view class="nav" wx:if="{{r}}">
-  <view class="brand"><text class="back" bindtap="again">‹</text>FitCoach</view>
-  <text class="capsule">••• │ ⊙</text>
+<view class="bar" wx:if="{{r}}">
+  <view class="logo"><text class="back" bindtap="again">‹</text>FitCoach</view>
+  <text class="cap">••• │ ⊙</text>
 </view>
 
 <view class="wrap with-bar" wx:if="{{r}}">
   <view class="h1">本次分析</view>
-  <view class="muted">{{r.action_name}}</view>
-
-
-  <view class="observation" wx:if="{{observation}}">{{observation}}</view>
+  <view class="sub">{{r.action_name}} · {{r.rep_count}} 次动作</view>
 
   <view class="coach-card" wx:if="{{cue}}">
-    <text class="coach-title">下组只练一件事</text>
+    <text class="coach-title">下一组，专注这一点</text>
     <view class="coach-cue">{{cue}}</view>
     <view class="coach-reason" wx:if="{{cueBody}}">{{cueBody}}</view>
   </view>
 
-  <block wx:if="{{issues.length}}">
-    <view class="focus">本组最值得回看</view>
-    <view class="finding">{{issues[0].title}}</view>
+  <view class="observation" wx:if="{{observation}}">{{observation}}</view>
 
-    <view class="advice">
-      <text class="advice-k">下一组试试</text>
-      <view class="advice-text">{{issues[0].advice}}</view>
+  <block wx:if="{{issues.length}}">
+    <view class="h2">最值得回看</view>
+    <view class="card">
+      <view class="issue" style="padding-top:0">
+        <view class="top"><text class="t">{{issues[0].title}}</text><text class="pill orange">优先</text></view>
+        <view class="why">{{issues[0].why}}</view>
+        <view class="fix"><text class="fix-k">改</text>{{issues[0].advice}}</view>
+      </view>
     </view>
+
+    <view class="advice" style="display:none"></view>
   </block>
 
-  <view class="section">各项表现</view>
+  <view class="h2">这组表现</view>
   <view class="card" style="padding-top: 2rpx; padding-bottom: 2rpx;">
     <view class="metric {{item.gradeClass}}" wx:for="{{checks}}" wx:key="label">
       <view class="name">
@@ -38,7 +40,7 @@
   </view>
 
   <block wx:if="{{demoReady && isVideoDemo}}">
-    <view class="section">动作示范</view>
+    <view class="h2">动作示范</view>
     <view class="card demo-card">
       <video
         wx:if="{{demoVideo}}"
@@ -71,7 +73,7 @@
   </block>
 
   <block wx:if="{{demoReady && !isVideoDemo}}">
-    <view class="section">动作示范</view>
+    <view class="h2">动作示范</view>
     <view class="card demo-card">
       <canvas type="2d" id="demoCanvas" class="demo-canvas" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" disable-scroll="true"></canvas>
       <view class="demo-foot">
@@ -97,7 +99,7 @@
   </block>
 
   <block wx:if="{{strengths.length}}">
-    <view class="section">做得好的地方</view>
+    <view class="h2">做得好的地方</view>
     <view class="card" style="padding-top: 8rpx; padding-bottom: 8rpx;">
       <view class="good-item" wx:for="{{strengths}}" wx:key="*this">
         <view class="dot"></view>

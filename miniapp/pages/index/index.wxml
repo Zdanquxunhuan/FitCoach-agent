@@ -1,21 +1,25 @@
-<view class="nav">
-  <text class="brand">FitCoach</text>
-  <text class="capsule">••• │ ⊙</text>
+<view class="bar">
+  <text class="logo">FitCoach</text>
+  <text class="cap">••• │ ⊙</text>
 </view>
 
 <view class="wrap with-nav">
-  <view class="h1">今天练什么？</view>
-
-  <view class="upload-box" bindtap="pick">
-    <view class="upload-icon">
-      <view class="upload-play"></view>
-    </view>
-    <view class="upload-title">拍一段 10–30 秒的动作视频</view>
-    <view class="upload-hint">侧身拍摄 · 全身入镜 · 光线充足</view>
-    <view class="primary upload-btn">{{busy ? '处理中…' : '选择视频'}}</view>
+  <view class="hero">
+    <text class="hero-title">今天练什么？</text>
+    <text class="hero-sub">拍一段动作视频，AI 帮你看细节</text>
   </view>
 
-  <view class="progress" wx:if="{{busy}}">
+  <view class="tips">
+    <view class="tips-item"><view class="tips-icon">◧</view><text>侧面拍摄</text></view>
+    <view class="tips-item"><view class="tips-icon">◯</view><text>全身入镜</text></view>
+    <view class="tips-item"><view class="tips-icon">☀</view><text>光线充足</text></view>
+  </view>
+
+  <view class="btn" bindtap="pick">{{busy ? '处理中…' : '选择视频'}}</view>
+
+  <view class="link" bindtap="goCompare" style="text-align:center">体验前后对比 ›</view>
+
+  <view class="progress progress-light" wx:if="{{busy}}">
     <view class="bar" style="width: {{percent}}%"></view>
   </view>
   <view class="status" wx:if="{{status}}">{{status}}</view>
@@ -23,18 +27,47 @@
   <view class="error" wx:if="{{error}}">{{error}}</view>
 
   <view class="confirm" wx:if="{{pending}}">
-    <text class="confirm-k">系统识别</text>
-    <view class="confirm-v">{{pending.name}}<text class="confirm-p" wx:if="{{pending.confidence}}"> · {{pending.confidence}}%</text></view>
-    <text class="confirm-note" wx:if="{{pending.note}}">{{pending.note}}</text>
-    <text class="confirm-note" wx:if="{{pending.warning}}">{{pending.warning}}</text>
-    <view class="confirm-actions">
-      <view class="btn ghost" bindtap="changePending">更改动作</view>
-      <view class="btn" bindtap="confirmPending">确认，查看报告</view>
+    <view class="card">
+      <text class="confirm-k">确认训练动作</text>
+      <view class="confirm-v">{{pending.name}}<text class="confirm-p" wx:if="{{pending.confidence}}"> · {{pending.confidence}}%</text></view>
+      <text class="confirm-note" wx:if="{{pending.note}}">{{pending.note}}</text>
+      <text class="confirm-note" wx:if="{{pending.warning}}">{{pending.warning}}</text>
+      <view class="field">
+        <text class="field-k">训练动作</text>
+        <text class="field-v">{{actionName}}</text>
+      </view>
+      <view class="btn-row">
+        <view class="btn line" bindtap="changePending">更改动作</view>
+        <view class="btn grow" bindtap="confirmPending">确认，查看报告</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{hasChallenge}}" bindtap="goChallenge">
+    <view class="ch-head">
+      <view>
+        <text class="confirm-k">继续上次挑战</text>
+        <view class="item-name" style="margin-top:6rpx">{{challenge.actionName}}</view>
+      </view>
+      <view class="circle"><view class="circle-inner">{{challengePercent}}%</view></view>
+    </view>
+    <view class="sub" style="margin-top:12rpx">下一步 · {{challengeNext}}</view>
+  </view>
+
+  <view class="h2" wx:if="{{lastReport}}">最近分析</view>
+  <view class="card" wx:if="{{lastReport}}" bindtap="openLast">
+    <view class="item" style="padding-top:0">
+      <view class="icon-box">{{lastShort}}</view>
+      <view class="item-main">
+        <text class="item-name">{{lastReport.action_name}}</text>
+        <text class="item-sub">{{lastReport.verdict}} · {{lastReport.rep_count}} 次重复</text>
+      </view>
+      <text class="text-btn">查看 ›</text>
     </view>
   </view>
 </view>
 
-<view class="nav-bottom">
-  <text class="tab sel">动作分析</text>
-  <text class="tab" bindtap="goRecords">训练记录</text>
+<view class="tabs">
+  <view class="tab on"><text class="tab-icon">◎</text>动作分析</view>
+  <view class="tab" bindtap="goRecords"><text class="tab-icon">≡</text>训练记录</view>
 </view>
