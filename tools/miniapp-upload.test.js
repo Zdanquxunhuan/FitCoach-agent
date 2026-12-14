@@ -60,3 +60,23 @@ test("socket hang up allows manual retry using the same file without creating a 
   assert.equal(page.data.canRetry, false);
   assert.equal(store.size, 0);
 });
+
+test("small clips retain original quality and curl equipment needs confirmation", () => {
+  let request;
+  wx.compressVideo = () => assert.fail("small video should not be recompressed");
+  wx.uploadFile = opts => { request = opts; return {onProgressUpdate() {}}; };
+  page.compressThenUpload("small.mp4", 800000);
+  assert.equal(request.filePath, "small.mp4");
+  assert.equal(request.formData.action, "auto");
+  request.success({statusCode:200,data:JSON.stringify({
+    analysis_id:"curl", action:"curl_barbell", report:{}, detected:{
+      action:"curl_barbell", family:"curl", name:"弯举", ambiguous:"请确认器械"
+    }
+  })});
+  assert.equal(page.data.pending.chooseGear, true);
+  wx.showToast = () => {};
+  wx.showActionSheet = opts => opts.success({tapIndex:2});
+  page.confirmPending();
+  assert.equal(page.data.pending, null);
+  assert.equal(store.size, 0);
+});

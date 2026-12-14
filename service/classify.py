@@ -1,11 +1,8 @@
-"""动作自动识别：用几何特征判断这是哪个动作。
-
-不训练模型——五个动作的差别在「手往哪走、肘角变多少、躯干动不动」，
-用几条规则就能分开。分不开的情况如实降级（比如两种弯举）。
-"""
+"""按相对肩部的像素轨迹识别动作大类，器械由用户确认。"""
 from __future__ import annotations
 
 from typing import Any
+import numpy as np
 
 ACTIONS = ["curl_barbell", "curl_cable", "row", "pulldown", "reverse_fly"]
 
@@ -13,119 +10,89 @@ NAMES = {
     "curl_barbell": "站姿杠铃弯举",
     "curl_cable": "绳索弯举",
     "row": "坐姿划船",
-    "pulldown": "双臂独立式器械高位下拉",
+    "pulldown": "高位下拉",
     "reverse_fly": "龙门架站姿反向飞鸟",
 }
 
 
+def features(rows, side):
+    """同一尺度下的位移和高度。用分位数减小偶发错点的影响。"""
+    pts = np.asarray([r["pts"] for r in rows])
+    shoulder = pts[:, 11:13].mean(axis=1)
+    hip = pts[:, 23:25].mean(axis=1)
+    scale = max(1., float(np.median(np.linalg.norm(hip - shoulder, axis=1))))
+    offset = int(side == "r")
+    wrist = (pts[:, 15 + offset] - shoulder) / scale
+    elbow = (pts[:, 13 + offset] - shoulder) / scale
+
+    def span(values):
+        lo, hi = np.percentile(values, [10, 90])
+        return float(hi - lo)
+
+    dx, dy = span(wrist[:, 0]), span(wrist[:, 1])
+    both = [i for i,r in enumerate(rows) if min(r["vis_l"], r["vis_r"]) >= .55]
+    spread = np.abs(pts[:, 15, 0] - pts[:, 16, 0]) / scale
+    width = np.abs(pts[:, 11, 0] - pts[:, 12, 0]) / scale
+    frontal = (len(both) >= .65 * len(rows) and np.median(width[both]) > .35
+               and span(spread[both]) > .6 and np.percentile(spread[both], 90) > 1.)
+    return dict(
+        elbow_range=span([r["flex_" + side] for r in rows]),
+        shoulder_range=span([r["shf_" + side] for r in rows]),
+        torso_range=span([r["signed"] for r in rows if r["hips"] >= .55])
+                    if sum(r["hips"] >= .55 for r in rows) >= .7 * len(rows) else None,
+        dx=dx, dy=dy, hand_vertical_ratio=dy/max(dx, .01),
+        wrist_high=float(np.percentile(wrist[:, 1], 10)),
+        wrist_low=float(np.percentile(wrist[:, 1], 90)),
+        elbow_height=float(np.median(elbow[:, 1])),
+        elbow_travel=span(elbow[:, 1]),
+        frontal_spread=bool(frontal), scale=scale,
+    )
+
+
 def classify(f: dict[str, Any]) -> dict[str, Any]:
-    """f 是整段视频的几何特征，见 features()。
+    # 分值只表示规则支持程度，不是校准后的概率。
+    bend = f["elbow_range"]
+    swing = f["shoulder_range"]
+    dx, dy = f["dx"], f["dy"]
+    high, low = f["wrist_high"], f["wrist_low"]
+    scores = dict.fromkeys(ACTIONS, 0)
+    if high < -.35 and dy > .35 and f["elbow_travel"] > .22 and bend > 25:
+        scores["pulldown"] = 90
+    # 侧拍时手臂朝向镜头，二维屈肘角可能剧烈变化。
+    if low < .35 and high > -.4 and f["elbow_height"] < .38 and (
+            f["frontal_spread"] or (dx > .35 and dx > 1.4*dy and swing > 18)):
+        scores["reverse_fly"] = 90 if f["frontal_spread"] else 75
+    if bend > 25 and low > .35 and high > -.3:
+        moving = (f["torso_range"] or 0) >= 15
+        if dx > .2 and (dx > dy or (moving and swing > 20) or high > .65):
+            scores["row"] = 85
+        if dy > .25 and dy > dx and swing < 40 and high < .65:
+            scores["curl_barbell"] = scores["curl_cable"] = 70 if moving else 85
 
-    返回 top1 + 置信度 + 所有候选分数。
-    """
-    elbow = f["elbow_range"]
-    shf = f["shf_range"]
-    torso = f["torso_range"]
-    ratio = f["hand_vertical_ratio"]
-    hand_over_head = f["hand_above_shoulder"]   # 手是否抬到肩以上
-    hand_below_hip = f["hand_below_hip"]        # 手是否垂到髋以下
-
-    scores: dict[str, float] = {}
-
-    # 高位下拉：手从头顶拉下来 —— 手在起始时明显高于肩
-    scores["pulldown"] = 0.0
-    if hand_over_head:
-        scores["pulldown"] += 55
-    if elbow >= 40:
-        scores["pulldown"] += 20
-    if ratio > 1.2:
-        scores["pulldown"] += 15
-    if torso <= 25:
-        scores["pulldown"] += 10
-
-    # 反向飞鸟：肘角几乎不变，靠肩部横向打开
-    scores["reverse_fly"] = 0.0
-    if elbow < 30:
-        scores["reverse_fly"] += 55
-    if shf >= 25:
-        scores["reverse_fly"] += 25
-    if torso <= 20:
-        scores["reverse_fly"] += 15
-    if not hand_over_head:
-        scores["reverse_fly"] += 5
-
-    # 划船：手横向走、躯干前后动得多
-    scores["row"] = 0.0
-    if ratio < 1.0:
-        scores["row"] += 45
-    if torso >= 18:
-        scores["row"] += 25
-    if elbow >= 40:
-        scores["row"] += 20
-    if not hand_over_head:
-        scores["row"] += 10
-
-    # 弯举：手纵向抬起、肘角变化大、手不高于肩
-    curl_base = 0.0
-    if ratio >= 1.0:
-        curl_base += 35
-    if elbow >= 50:
-        curl_base += 30
-    if not hand_over_head:
-        curl_base += 20
-    if torso <= 20:
-        curl_base += 15
-    # 两种弯举几何上几乎一样，按幅度粗略区分；分不开就给杠铃版
-    scores["curl_barbell"] = curl_base + (5 if elbow >= 80 else 0)
-    scores["curl_cable"] = curl_base + (5 if elbow < 80 else 0)
-
-    ranked = sorted(scores.items(), key=lambda kv: -kv[1])
-    top, top_score = ranked[0]
-    second = ranked[1][1] if len(ranked) > 1 else 0
-
-    # 置信度：看领先多少，并压到 0-100
-    lead = max(0.0, top_score - second)
-    confidence = int(min(99, max(30, 40 + lead * 1.4)))
-
-    # 两个弯举分不开时，合并说法：不假装能分辨
-    ambiguous = None
-    if top.startswith("curl") and lead < 10:
-        ambiguous = "已识别为弯举，请核对器械是杠铃还是绳索。"
-
-    return {
-        "action": top,
-        "name": NAMES.get(top, top),
-        "confidence": confidence,
-        "alternatives": [{"action": a, "name": NAMES[a], "score": round(s, 1)} for a, s in ranked[1:3]],
-        "scores": {k: round(v, 1) for k, v in scores.items()},
-        "ambiguous": ambiguous,
-    }
+    ranked = sorted(scores, key=scores.get, reverse=True)
+    top = ranked[0] if scores[ranked[0]] else "unknown"
+    curl = top.startswith("curl")
+    note = None
+    if curl:
+        note = "已识别为弯举，请确认器械。"
+    elif top == "reverse_fly" and not f["frontal_spread"]:
+        note = "疑似反向飞鸟，请核对动作。侧面只能观察往返，无法判断打开幅度。"
+    # 保留旧接口的候选键，弯举两种器械同分，确认前仅展示 family。
+    return dict(action=top, family="curl" if curl else top, name="弯举" if curl else NAMES.get(top, "无法确认"),
+                confidence=scores.get(top, 0), scores=scores, ambiguous=note,
+                alternatives=[dict(action=a, name=NAMES[a], score=scores[a])
+                              for a in ranked[1:3] if scores[a]])
 
 
-def features(rows: list[dict[str, Any]], side_key: str, hand_dx: float, hand_dy: float,
-             torso_range: float, height: float) -> dict[str, Any]:
-    """从逐帧数据里抽识别用的特征。"""
-    flex = [r["flex_" + side_key] for r in rows]
-    shf = [r["shf_" + side_key] for r in rows]
-    wy = [r["wy" + side_key] for r in rows]
-
-    # 肩、髋的高度从原始关键点取，统一除以画面高度归一化
-    sh_ys, hip_ys = [], []
-    for r in rows:
-        pts = r["pts"]
-        sh_ys.append((pts[11][1] + pts[12][1]) / 2 / height)
-        hip_ys.append((pts[23][1] + pts[24][1]) / 2 / height)
-
-    wrist_min = min(wy)
-    shoulder_mean = sum(sh_ys) / len(sh_ys)
-    hip_mean = sum(hip_ys) / len(hip_ys)
-
-    return {
-        "elbow_range": max(flex) - min(flex),
-        "shf_range": max(shf) - min(shf),
-        "torso_range": torso_range,
-        "hand_vertical_ratio": hand_dy / max(hand_dx, 1e-4),
-        # 归一化坐标 y 向下：手腕 y 比肩小 = 手比肩高
-        "hand_above_shoulder": bool(wrist_min < shoulder_mean - 0.05),
-        "hand_below_hip": bool(max(wy) > hip_mean),
-    }
+def fly_signal(rows, side, f):
+    """用于找转折点的二维投影，单位为躯干长度百分比，不是关节角。"""
+    for row in rows:
+        p = row["pts"]
+        if f["frontal_spread"]:
+            travel = abs(p[15][0] - p[16][0])
+            row["fly_vis"] = min(row["vis_l"], row["vis_r"])
+        else:
+            # 侧拍时手在身前最远，打开时投影靠近肩部。
+            travel = -abs(p[15 + int(side == "r")][0] - (p[11][0]+p[12][0])/2)
+            row["fly_vis"] = row["vis_" + side]
+        row["fly"] = 100 * travel / f["scale"]

@@ -45,7 +45,7 @@ class Pose:
             # Ignore small background detections. Require a single dominant
             # subject rather than silently picking between comparable people.
             areas = [(b[2]-b[0])*(b[3]-b[1]) for b in boxes]
-            boxes = [b for b,a in zip(boxes,areas) if a >= max(0.1*w*h, 0.55*max(areas))]
+            boxes = [b for b,a in zip(boxes,areas) if a >= max(0.03*w*h, 0.55*max(areas))]
             if len(boxes) != 1:
                 self.box = None
                 return None

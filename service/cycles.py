@@ -3,10 +3,11 @@ from statistics import median
 
 
 def segment(rows, side, fly=False):
-    signal = ("shf_" if fly else "flex_") + side
+    signal = "fly" if fly else "flex_" + side
+    visibility = "fly_vis" if fly else "vis_" + side
     groups = []
     for row in rows:
-        if row["vis_" + side] < 0.55:
+        if row[visibility] < 0.55:
             continue
         if not groups or row["t"] - groups[-1][-1]["t"] > 0.18:
             groups.append([])
@@ -16,11 +17,11 @@ def segment(rows, side, fly=False):
     for group in groups:
         if len(group) < 6:
             continue
-        values = [180-r[signal] if fly else r[signal] for r in group]
+        values = [r[signal] for r in group]
         x = [median(values[max(0,i-1):i+2]) for i in range(len(values))]
         start = peak = 0
         returning = False
-        threshold = 18 if fly else 25
+        threshold = 30 if fly else 25
         for i, v in enumerate(x):
             if i < start:
                 continue
@@ -50,7 +51,8 @@ def segment(rows, side, fly=False):
                 stable = len(torsos) >= len(part)*0.85
                 cycles.append(dict(t_start=a,t_top=b,t_bottom_next=c,
                     up_s=round(b-a,2),down_s=round(c-b,2),
-                    bottom=round(x[start],1),top=round(x[peak],1),
+                    bottom=None if fly else round(x[start],1),
+                    top=None if fly else round(x[peak],1),
                     swing=round(max(r["shf_"+side] for r in part)-min(r["shf_"+side] for r in part),1),
                     torso=round(max(torsos)-min(torsos),1) if stable else None,
                     i0=group[start]["idx"],i1=group[peak]["idx"],i2=group[end]["idx"]))

@@ -7,7 +7,7 @@ const ACTION_META = {
   curl_barbell: ["站姿杠铃弯举", "肱二头肌 · 侧身拍摄"],
   curl_cable: ["绳索弯举", "肱二头肌 · 侧身拍摄"],
   row: ["坐姿划船", "背阔肌 · 侧身拍摄"],
-  pulldown: ["双臂独立式器械高位下拉", "背阔肌 · 侧身拍摄"],
+  pulldown: ["高位下拉", "背阔肌 · 侧身拍摄"],
   reverse_fly: ["龙门架站姿反向飞鸟", "三角肌后束 · 正面或背面拍摄"],
 };
 
@@ -37,8 +37,13 @@ Page({
     if (!this.data.pending) return;
     if (this.data.pending.chooseGear) {
       wx.showActionSheet({
-        itemList: ["杠铃弯举", "绳索弯举"],
+        itemList: ["杠铃弯举", "绳索弯举", "其他器械"],
         success: ({tapIndex}) => {
+          if (tapIndex === 2) {
+            wx.showToast({title:"暂不支持其他器械，未保存报告", icon:"none"});
+            this.cancelPending();
+            return;
+          }
           const action = tapIndex ? "curl_cable" : "curl_barbell";
           if (action === this.payload.action) {
             this.setData({pending:{...this.data.pending, chooseGear:false}});
@@ -127,7 +132,8 @@ Page({
       sizeText: size ? this.human(size) : "",
     });
 
-    if (!wx.compressVideo) {
+    // 小文件直接上传，避免低分辨率竖屏再次缩小后丢失手腕。
+    if (!wx.compressVideo || (size > 0 && size <= 1024 * 1024)) {
       this.upload(path, size);
       return;
     }

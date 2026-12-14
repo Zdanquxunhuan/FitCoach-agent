@@ -5,6 +5,7 @@ title FitCoach - Local analysis service
 set "PYTHON=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
 set "PYTHONDONTWRITEBYTECODE=1"
 set "PYTHONPATH=%CD%\.spike\fitcoach-lib;%CD%\.spike\ort;%CD%\.spike\rtm-lib"
+if /i "%~1"=="test" goto testvideos
 set "FITCOACH_MODEL=%CD%\.spike\models\pose_landmarker_lite.task"
 if not exist "%FITCOACH_MODEL%" set "FITCOACH_MODEL=%CD%\analysis\pose_landmarker_lite.task"
 if "%~1"=="" if exist "%CD%\.spike\ort\onnxruntime" if exist "%CD%\.spike\rtm-lib\rtmlib" if exist "%CD%\.spike\models\yolox-tiny.onnx" if exist "%CD%\.spike\models\rtmpose-m.onnx" set "FITCOACH_MODEL=%CD%\.spike\models\rtmpose-m.onnx"
@@ -25,3 +26,8 @@ echo Starting FitCoach at http://127.0.0.1:8100
 echo Keep this window open. Press Ctrl+C to stop.
 "%PYTHON%" -m uvicorn service.main:app --host 127.0.0.1 --port 8100
 if errorlevel 1 pause
+exit /b %errorlevel%
+
+:testvideos
+"%PYTHON%" -B -m tools.test_classify
+exit /b %errorlevel%
