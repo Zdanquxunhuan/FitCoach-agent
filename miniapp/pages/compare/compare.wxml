@@ -1,3 +1,4 @@
+<import src="../../evidence.wxml"/>
 <view class="body with-footer">
   <block wx:if="{{!result && !fromRecords}}">
     <text class="h1">前后对比</text>
@@ -35,7 +36,8 @@
   </block>
 
   <block wx:if="{{fromRecords && !result}}">
-    <view class="note">{{busy ? step : error}}</view>
+    <view class="note">{{busy ? step : (error || "未能加载对比结果")}}</view>
+    <view class="btn" wx:if="{{!busy}}" bindtap="retry">重新对比</view>
     <view class="btn soft" wx:if="{{!busy}}" bindtap="reset">重选记录</view>
   </block>
   <block wx:if="{{result}}">
@@ -46,10 +48,10 @@
 
     <view class="card">
       <view class="on" wx:if="{{!result.simple.blocked}}">▤　{{result.counts.improved}} 项有进步</view>
-      <view class="h1" style="font-size:46rpx;margin-top:12rpx">{{evidence.headline || result.simple.lead}}</view>
+      <view class="h1" style="font-size:46rpx;margin-top:12rpx">{{(evidence && evidence.headline) || result.simple.lead}}</view>
 
       <view class="small">{{dates[0]}} → {{dates[1]}}</view>
-      <frame-evidence wx:if="{{evidence}}" model="{{evidence}}"/>
+      <template wx:if="{{evidence}}" is="comparisonEvidence" data="{{model:evidence}}"/>
     </view>
 
     <block wx:if="{{!result.simple.blocked}}">

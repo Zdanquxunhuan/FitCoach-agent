@@ -62,6 +62,7 @@ async function upload(path, action) {
 }
 
 Page({
+  ...evidence.handlers,
   data: {
     actions: ACTIONS,
     action: "row",
@@ -73,13 +74,14 @@ Page({
     percent: 0,
     error: "",
     result: null,
+    fromRecords: false,
+    dates: [],
     evidence: null,
   },
 
   onLoad(q) {
     if (q.before && q.after) {
-      this.setData({fromRecords:true});
-      this.comparePair(q.before,q.after);
+      this.comparePair(q.before,q.after,true);
     }
   },
 
@@ -150,19 +152,29 @@ Page({
     }
   },
 
-  async comparePair(before,after) {
+  async comparePair(before,after,fromRecords = false) {
     this.ids = [before,after];
-    this.setData({busy:true,step:"对比中…",error:""});
+    this.setData({fromRecords, busy:true,step:"对比中…",error:"",result:null,evidence:null});
     try {
       const cmp = await history.compare(before,after);
+      if (!cmp || !cmp.simple || !Array.isArray(cmp.simple.rows)) {
+        throw new Error("对比数据不完整，请重新选择记录");
+      }
       const records = history.records();
-      const dates = this.ids.map(id => records.find(x => x.id === id).date);
-      this.setData({busy:false,result:cmp,dates,
-        evidence:evidence.load(this.ids, cmp, ["上次","本次"])
+      const dates = this.ids.map(id => (records.find(x => x.id === id) || {}).date || "历史记录");
+      // Only send the fields used by the summary. Render it before reading optional images.
+      const result = {action_name:cmp.action_name || "前后对比", simple:cmp.simple,
+        counts:cmp.counts || {improved:0}};
+      this.setData({busy:false,result,dates}, () => {
+        if (this.data.result) evidence.show(this, this.ids, result, ["上次","本次"]);
       });
     } catch (err) {
-      this.setData({busy:false,error:err.message});
+      this.setData({busy:false,error:(err && err.message) || "对比失败，请重新选择记录"});
     }
+  },
+
+  retry() {
+    if (!this.data.busy && this.ids) this.comparePair(this.ids[0],this.ids[1],this.data.fromRecords);
   },
 
   goReport() {
@@ -172,8 +184,8 @@ Page({
   reset() {
     if (this.data.fromRecords) {
       const pages = getCurrentPages();
-      if (pages[pages.length-2].route === "pages/records/records") return wx.navigateBack();
-      const action = history.get(this.ids[1]).action;
+      if (pages.length > 1 && pages[pages.length-2].route === "pages/records/records") return wx.navigateBack();
+      const action = (history.get(this.ids[1]) || {}).action || "";
       return wx.redirectTo({url:"/pages/records/records?action="+action+"&ids="+this.ids.join(",")});
     }
     this.setData({before:null,after:null,result:null,error:"",busy:false,percent:0});

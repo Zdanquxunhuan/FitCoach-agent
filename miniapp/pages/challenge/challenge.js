@@ -59,6 +59,7 @@ function describe(job) {
 }
 
 Page({
+  ...evidence.handlers,
   data: {done:false, busy:false, error:"", id:"", review:false},
 
   onLoad(q) {
@@ -79,9 +80,10 @@ Page({
     const result = challenge.result || null;
     const baseline = history.get(challenge.baselineId);
     const legacy = !baseline || !baseline.engine || baseline.engine.version === "0.2.0";
-    this.setData({challenge,result,legacy,
-      evidence:this.data.review ? evidence.load([challenge.baselineId,challenge.lastCompared],
-        result, ["起始","最近"]) : null});
+    this.setData({challenge,result,legacy,evidence:null}, () => {
+      if (this.data.review) evidence.show(this,[challenge.baselineId,challenge.lastCompared],
+        result, ["起始","最近"]);
+    });
   },
 
   filter(e) {

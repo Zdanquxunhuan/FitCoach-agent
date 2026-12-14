@@ -1,0 +1,21 @@
+.ev-title,.ev-barrow,.ev-tabs,.ev-photos {display:flex;align-items:center;gap:12rpx}
+.ev-title {margin:30rpx 0 16rpx;font-size:30rpx;font-weight:700;justify-content:space-between}
+.ev-title text,.ev-legend {font-size:23rpx;font-weight:400;color:#536d69}
+.ev-tabs {background:#eff5f3;border-radius:18rpx;padding:6rpx;gap:0;margin-bottom:18rpx}
+.ev-tabs view {flex:1;text-align:center;font-size:23rpx;padding:12rpx 0;color:#446660}
+.ev-tabs .ev-chosen {background:white;color:#006456;font-weight:700;border-radius:14rpx;box-shadow:0 2rpx 6rpx #123d3420}
+.ev-shot {flex:1;min-width:0;background:#fff3e4;color:#974514;border-radius:24rpx;overflow:hidden;text-align:center}
+.ev-shot:last-child {background:#def6eb;color:#006454}
+.ev-shot image {width:100%;display:block}
+.ev-caption,.ev-stamp {font-size:25rpx;padding:14rpx 0;font-weight:600}
+.ev-stamp {color:#153734;font-size:27rpx}
+.ev-legend {text-align:center;margin-top:18rpx}
+.ev-joint {color:#007788}.ev-wrist {color:#ff8800}.ev-trail {color:#bd8a00;letter-spacing:2rpx}
+.ev-barrow {font-size:26rpx;margin:14rpx 0}
+.ev-barrow text:last-child {font-size:29rpx;font-weight:700;min-width:120rpx;text-align:right}
+.ev-track {flex:1;background:#edf2ef;border-radius:20rpx;overflow:hidden}
+.ev-fill {height:18rpx;background:#ff994c;border-radius:20rpx}
+.ev-green {background:#00a486}
+.ev-delta {font-size:28rpx;font-weight:600;color:#006b5b;margin-top:16rpx}
+.ev-zoom {position:fixed;top:0;bottom:0;left:0;right:0;background:#0c2028f5;color:white;z-index:9999;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:30rpx}
+.ev-zoom image {width:100vw;height:100vw;max-height:75vh}

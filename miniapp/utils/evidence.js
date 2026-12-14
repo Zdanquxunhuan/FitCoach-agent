@@ -30,7 +30,7 @@ function build(reports, images, labels, focus) {
   if (images.every(e => e && e.frames)) {
     for (const [key,label] of [["peak","发力顶点"],["early","约 0.25 秒"],["halfSecond","约 0.5 秒"],["end","回放结束"]]) {
       const pair = images.map(e => e.frames[key]);
-      if (!pair.every(f => f && f.jpeg)) continue;
+      if (!pair.every(f => f && typeof f.jpeg === "string" && f.jpeg && Number.isFinite(f.elapsed) && Number.isFinite(f.time))) continue;
       if (["early","halfSecond"].includes(key) && Math.abs(pair[0].elapsed-pair[1].elapsed) > .06) continue;
       phases.push({key,label, pair:pair.map((f,i) => ({
         name:labels[i], rep:images[i].rep, elapsed:f.elapsed.toFixed(2),
@@ -53,4 +53,36 @@ function load(ids, result, labels) {
   return build(reports, images, labels, first ? first.label : "");
 }
 
-module.exports = {cache,load,build};
+// Keep all other JPEGs out of the page data bridge, even while zooming.
+function show(page, ids, result, labels) {
+  page._phases = [];
+  try {
+    const model = load(ids,result,labels);
+    if (!model) return;
+    page._phases = model.phases;
+    const phases = model.phases.map(({key,label}) => ({key,label}));
+    const pair = (model.phases[model.index] || {}).pair || [];
+    page.setData({evidence:{...model,phases,pair,zoom:null}});
+  } catch (err) {
+    console.warn("关键帧读取失败，保留对比结果", err.message);
+  }
+}
+
+const handlers = {
+  evSelect(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const phase = this._phases && this._phases[index];
+    if (phase) this.setData({"evidence.index":index,"evidence.pair":phase.pair});
+  },
+  evEnlarge(e) {
+    const pair = this.data.evidence && this.data.evidence.pair;
+    const shot = pair && pair[Number(e.currentTarget.dataset.index)];
+    if (shot) this.setData({"evidence.zoom":shot});
+  },
+  evClose() { this.setData({"evidence.zoom":null}); },
+  evUnavailable() {
+    if (this.data.evidence) this.setData({"evidence.pair":[],"evidence.zoom":null});
+  }
+};
+
+module.exports = {cache,load,build,show,handlers};

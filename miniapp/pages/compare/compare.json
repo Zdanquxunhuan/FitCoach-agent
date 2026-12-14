@@ -1,6 +1,1 @@
-{
-  "navigationBarTitleText": "前后对比",
-  "usingComponents": {
-    "frame-evidence": "/components/evidence/index"
-  }
-}
+{"navigationBarTitleText": "前后对比"}
