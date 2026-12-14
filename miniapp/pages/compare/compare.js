@@ -1,3 +1,4 @@
+const evidence = require("../../utils/evidence");
 const history = require("../../utils/history");
 const app = getApp();
 
@@ -72,8 +73,7 @@ Page({
     percent: 0,
     error: "",
     result: null,
-    beforeLabel: "",
-    afterLabel: "",
+    evidence: null,
   },
 
   onLoad(q) {
@@ -155,19 +155,15 @@ Page({
     this.setData({busy:true,step:"对比中…",error:""});
     try {
       const cmp = await history.compare(before,after);
-      const rows = cmp.simple.rows || [];
       const records = history.records();
       const dates = this.ids.map(id => records.find(x => x.id === id).date);
       this.setData({busy:false,result:cmp,dates,
-        beforeLabel:rows.length ? rows[0].before : "",
-        afterLabel:rows.length ? rows[0].after : ""
-      }, () => this.drawFrames());
+        evidence:evidence.load(this.ids, cmp, ["上次","本次"])
+      });
     } catch (err) {
       this.setData({busy:false,error:err.message});
     }
   },
-
-  drawFrames: require("../../utils/frames"),
 
   goReport() {
     wx.navigateTo({url:"/pages/report/report?id="+this.ids[1]});

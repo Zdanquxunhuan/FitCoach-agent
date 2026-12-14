@@ -1,1 +1,6 @@
-{"navigationBarTitleText": "FitCoach"}
+{
+  "navigationBarTitleText": "FitCoach",
+  "usingComponents": {
+    "frame-evidence": "/components/evidence/index"
+  }
+}

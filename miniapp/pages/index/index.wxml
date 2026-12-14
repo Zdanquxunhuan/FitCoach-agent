@@ -7,6 +7,7 @@
     </view>
     <view class="pad">
       <view class="btn" bindtap="pick">▣ {{busy ? '处理中…' : '选择视频'}}</view>
+      <view class="note">视频上传分析后删除，近期对比用的局部截图保存在本机。</view>
       <view class="tips">
         <view class="tips-item"><view class="tips-icon">◧</view><text>侧面拍摄</text></view>
         <view class="tips-item"><view class="tips-icon">◯</view><text>全身入镜</text></view>
