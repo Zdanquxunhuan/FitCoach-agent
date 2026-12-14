@@ -128,15 +128,11 @@ def _row_checks(m: dict[str, Any]) -> list[dict[str, str]]:
 
 def _reverse_fly_checks(m: dict[str, Any]) -> list[dict[str, str]]:
     """龙门架站姿反向飞鸟：主信号是肩部开合，不是肘角。"""
-    opened = m["top_flex"] or 0      # 肩部打开到的角度（0=手臂垂下，90=水平）
-    closed = m["bottom_flex"] or 0   # 回位时手臂收到多少
     torso = m["torso_range"]
     downs = [r.get("down_s") for r in m["reps"] if r.get("down_s")]
     checks = [
-        _check("打开幅度", _grade(opened, 70, 55, invert=True),
-               "手臂能打开到接近水平" if opened >= 55 else "画面中的上臂打开角度较小"),
-        _check("回位幅度", _grade(closed, 20, 32),
-               "回位时手臂能收到身前" if closed <= 32 else "回位没收回来，行程被缩短"),
+        _check("打开幅度", "待确认", "二维手腕轨迹无法测量水平打开幅度"),
+        _check("回位幅度", "待确认", "只能确认往返，不能判断回位是否充分"),
         _check("躯干稳定性", _grade(torso, 12, 22),
                "躯干基本稳定" if torso <= 22 else f"躯干前后晃动约 {torso:.0f}°，在用身体甩"),
     ]
@@ -253,7 +249,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "final_noun": "反向飞鸟",
     },
     "pulldown": {
-        "name": "双臂独立式器械高位下拉",
+        "name": "高位下拉",
         "en": "Independent-Arm Lat Pulldown",
         "primary": "背阔肌",
         "secondary": "大圆肌、菱形肌、肱二头肌",
@@ -359,13 +355,16 @@ def build(m: dict[str, Any]) -> dict[str, Any]:
 
     timeline = []
     for i, r in enumerate(reps):
-        timeline.append({"t": r.get("t_top"), "stage": f"第 {i + 1} 次发力顶点", "note": f"峰值 {r['top']}°"})
+        timeline.append({"t": r.get("t_top"), "stage": f"第 {i + 1} 次发力顶点", "note": "手腕轨迹转折" if r["top"] is None else f"峰值 {r['top']}°"})
         if r.get("t_bottom_next") is not None:
             timeline.append({"t": r.get("t_bottom_next"), "stage": "回放到底", "note": f"回放 {r['down_s']} 秒"})
 
     verdict = "动作基本规范" if not issues else "存在优化空间"
     summary = _summary(profile, issues)
     final = _final(issues)
+    if m["action"] == "reverse_fly" and not issues:
+        verdict = "已观察到完整往返"
+        summary = final = "可以查看本组节奏，水平打开幅度仍需确认。"
 
     return {
         "action_name": profile["name"],

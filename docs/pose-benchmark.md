@@ -28,3 +28,33 @@ python -B -m tools.benchmark_pose .spike/compress_test/v_38_420.mp4 .spike/curl_
 python -B -m unittest tools.test_cycles
 node --test tools/miniapp-history.test.js tools/miniapp-upload.test.js
 ```
+
+## 0.4.0 首页多动作回归（2026-12-14）
+
+在 Linux CPU 环境使用上述 RTMPose-m、YOLOX Tiny、Full 权重及 MediaPipe Lite。OpenCV 4.11、MediaPipe 0.10.21、ONNX Runtime 1.20.1。测试时限制 ONNX 单会话内部线程数为 2，未修改 Windows 的线程设置。样本参与了规则调整，结果只用于回归。
+
+下表为自动识别的动作大类和完整往返次数。每个格子依次列出原片和 FFmpeg 转码片（18 fps、宽 274 像素、目标 420 kbps），转码仅用于测试，不等同于微信真机压缩。三种模型在两档输入上均返回下表所示类别。
+
+| 文件名前缀 | 动作大类 | Lite | Full | RTMPose |
+|---|---|---|---|---|
+| 092118bc | 弯举 | 2 / 2 | 2 / 2 | 2 / 2 |
+| f5830966 | 弯举 | 4 / 4 | 4 / 4 | 4 / 4 |
+| f9ccaa65 | 坐姿划船 | 2 / 2 | 2 / 2 | 2 / 2 |
+| 97528413 | 反向飞鸟 | 4 / 4 | 4 / 4 | 4 / 4 |
+| ce8ca198 | 反向飞鸟 | 5 / 5 | 5 / 5 | 5 / 5 |
+
+另用 Lite 跑通仓库内 pulldown_side、row_side、rf_front 三段示范，各返回对应类别和 1 次往返。缺少真人高位下拉样本和教练逐次标注。模型间一致不能证明计数正确。
+
+### 识别范围
+
+- 启用手机旋转元数据，使用相对肩部的像素位移和躯干尺度，取 10%–90% 分位差。RTMPose 将单人框面积下限从 10% 降至 3%，多人大小相近时仍跳帧。
+- 弯举的两个器械候选同分。消费自动识别结果请读取 detected.family，值为 curl 时先确认器械。旧字段 action 保留候选键，不能据此判断器械。规则分数未经概率校准。
+- 飞鸟优先使用双腕间距，侧拍使用腕肩水平投影计数。投影不换算为角度，打开和回位幅度待确认。报告的 top、bottom、coverage 和角度参考可为空。
+- 无法确认、手选大类不符或无完整往返时返回 422。小程序对不超过 1 MiB 的视频直接上传。
+
+### Windows 复测
+
+1. 保留本地 .spike/videos 中的 5 个 MP4，允许文件名带 (1)、(2) 等重复下载后缀。视频和模型均不随 Git 提交。
+2. 关闭旧服务，在根目录运行 `start-fitcoach.cmd rtm`（或 lite、full）。访问 [healthz](http://127.0.0.1:8100/healthz) 核对 engine 为 0.4.0 和模型名。
+3. 在另一窗口运行 `.\start-fitcoach.cmd test`。脚本用相同文件名 v.mp4 向本机接口发送 auto 请求，检查五段动作大类、器械确认和至少一次往返，逐条打印结果。缺文件、类别不符或请求失败会返回非零退出码。
+4. 重新编译微信小程序，在模拟器首页选择视频。弯举需选择杠铃或绳索，其他器械不保存。真机需确认接口设置指向可达的新服务。

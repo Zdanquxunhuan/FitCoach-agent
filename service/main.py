@@ -32,7 +32,7 @@ MODEL = os.environ.get(
     "FITCOACH_MODEL",
     r"F:\myproject\FitCoach-agent\.spike\models\pose_landmarker_lite.task",
 )
-ENGINE = "0.3.0"
+ENGINE = "0.4.0"
 REFERENCE_ROM = 140.0
 
 L_SHOULDER, L_ELBOW, L_WRIST = 11, 13, 15
@@ -68,6 +68,9 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
         cap.release()
         raise HTTPException(status_code=400, detail="无法解码这个视频文件")
 
+    # Explicitly honor phone display matrices before reading dimensions.
+    cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1)
+    rotation = int(cap.get(cv2.CAP_PROP_ORIENTATION_META))
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -115,10 +118,6 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
                     "shf_l": 180 - (angle_at(pts[L_HIP], pts[L_SHOULDER], pts[L_ELBOW]) or 180),
                     "shf_r": 180 - (angle_at(pts[R_HIP], pts[R_SHOULDER], pts[R_ELBOW]) or 180),
                     "torso": torso,
-                    "wxl": round(pts[L_WRIST][0] / width, 4),
-                    "wyl": round(pts[L_WRIST][1] / height, 4),
-                    "wxr": round(pts[R_WRIST][0] / width, 4),
-                    "wyr": round(pts[R_WRIST][1] / height, 4),
                     "head": head_angle,
                     "pts": pts,
                     "vis_l": min(vis[L_SHOULDER], vis[L_ELBOW], vis[L_WRIST]),
@@ -145,25 +144,26 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
 
     # ---- 动作识别（action 传 "auto" 时）----
     visible = [r for r in rows if r["vis_"+side_key] >= 0.55]
-    _torso_all = [r["torso"] for r in visible]
-    _wx = [r["wx" + side_key] for r in visible]
-    _wy = [r["wy" + side_key] for r in visible]
-    # Classification thresholds were fitted on frame-normalized travel.
-    _hand_dx = max(_wx) - min(_wx)
-    _hand_dy = max(_wy) - min(_wy)
-    _feats = classify_module.features(
-        visible, side_key, _hand_dx, _hand_dy, max(_torso_all) - min(_torso_all), height
-    )
+    _feats = classify_module.features(visible, side_key)
     detected = classify_module.classify(_feats)
+    if action not in ("auto", "curl", *classify_module.ACTIONS):
+        raise HTTPException(422, "暂不支持此动作")
+    if detected["action"] == "unknown":
+        raise HTTPException(422, "无法确认动作，请拍清完整往返，反向飞鸟建议从正面或背面拍摄")
     if action == "auto":
         action = detected["action"]
     else:
+        if ("curl" if action.startswith("curl") else action) != detected["family"]:
+            raise HTTPException(422, "画面与所选动作不符，请核对动作或更换拍摄角度")
         detected["ambiguous"] = None
 
-    reps, partial = segment(rows, side_key, action == "reverse_fly")
+    fly = action == "reverse_fly"
+    if fly:
+        classify_module.fly_signal(rows, side_key, _feats)
+    reps, partial = segment(rows, side_key, fly)
     if not reps:
         raise HTTPException(422, "未找到完整往返，请拍清肩、肘和手腕，保留起始与回放过程")
-    caveats = []
+    caveats = ["仅根据手腕轨迹识别往返，无法确认水平打开幅度。"] if fly else []
     if partial:
         caveats.append(f"有 {partial} 段未观察到完整回放，未计入次数")
     if side_vis < 0.6:
@@ -173,8 +173,8 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
     if len(reps) < 2:
         caveats.append("完整重复少于 2 次，不做稳定性结论")
 
-    bottom = float(np.median([r["bottom"] for r in reps]))
-    top = float(np.median([r["top"] for r in reps]))
+    bottom = None if fly else float(np.median([r["bottom"] for r in reps]))
+    top = None if fly else float(np.median([r["top"] for r in reps]))
     coverage = round((top - bottom) / REFERENCE_ROM, 3) if reps and bottom is not None else None
     ups = [r["up_s"] for r in reps]
     downs = [r["down_s"] for r in reps if r.get("down_s")]
@@ -190,7 +190,11 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
     # Use the cycle nearest the median and sample release after the peak.
     keyframes = {}
     if reps:
-        r0 = min(reps, key=lambda r: abs(r["top"]-top)+abs(r["bottom"]-bottom))
+        if fly:
+            median_up = float(np.median(ups))
+            r0 = min(reps, key=lambda r: abs(r["up_s"] - median_up))
+        else:
+            r0 = min(reps, key=lambda r: abs(r["top"]-top)+abs(r["bottom"]-bottom))
         i_mid = (r0["i1"] + r0["i2"]) // 2
 
         def _norm(idx: int):
@@ -229,18 +233,11 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
     }
 
     coach = report_builder.build(metrics)
-    warning = _action_mismatch(action, vertical_ratio, shoulder_swing)
-    if detected["action"].split("_")[0] != action.split("_")[0] and detected["confidence"] >= 65:
-        warning = {"suspected": detected["action"], "message": "画面与所选动作可能不符，请核对动作后再比较。"}
-    if warning:
-        coach["limitations"].insert(0, warning["message"])
-        coach["warning"] = warning
-
     return {
         "analysis_id": uuid.uuid4().hex,
         "action": action,
         "engine": {"version": ENGINE, "model": os.path.basename(model)},
-        "video": {"duration_s": duration, "fps": round(fps, 2), "size": [width, height]},
+        "video": {"duration_s": duration, "fps": round(fps, 2), "size": [width, height], "rotation": rotation},
         "quality": {
             "side": side,
             "observed": round(observed, 3),
@@ -260,38 +257,13 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
             "shoulder_swing": metrics["shoulder_swing"],
             "head_angle": metrics["head_angle"],
             "hand_vertical_ratio": round(vertical_ratio, 2),
-            "reference": {"bottom_max": 15, "top_min": 130, "rom": REFERENCE_ROM},
+            "reference": None if fly else {"bottom_max": 15, "top_min": 130, "rom": REFERENCE_ROM},
         },
         "report": coach,
         "detected": detected,
         "keyframes": keyframes,
         "timing_ms": {"pose": round(pose_ms), "total": round((time.perf_counter() - t_start) * 1000)},
     }
-
-
-def _action_mismatch(action: str, vertical_ratio: float, shoulder_swing: float) -> dict[str, str] | None:
-    """Do the numbers look like a different exercise than the one chosen?
-
-    A curl lifts the hand vertically; a row pulls it horizontally toward the
-    body. A side view separates them well enough for a heads-up — never an
-    automatic switch, because the user knows what they did.
-    """
-    # 弯举和高位下拉都是「手上下走」，划船才是横向
-    if action == "reverse_fly":
-        # 反向飞鸟的手臂主要向两侧打开，侧视角的「手部上下比」没有判据
-        return None
-    wants_vertical = action.startswith("curl") or action == "pulldown"
-    if wants_vertical and vertical_ratio < 1.0 and shoulder_swing > 18:
-        return {
-            "suspected": "row",
-            "message": "这条视频的手部轨迹更像横向拉动（划船），不像弯举。如果选错了动作，请重新选择后再分析一次。",
-        }
-    if not wants_vertical and vertical_ratio > 1.8:
-        return {
-            "suspected": "curl",
-            "message": "这条视频的手部轨迹更像纵向抬起（弯举），不像划船。如果选错了动作，请重新选择后再分析一次。",
-        }
-    return None
 
 
 @app.post("/api/v1/compare_ids")
@@ -367,7 +339,7 @@ def healthz():
 
 
 @app.post("/api/v1/analyses")
-async def create_analysis(file: UploadFile = File(...), action: str = Form("curl")):
+async def create_analysis(file: UploadFile = File(...), action: str = Form("auto")):
     suffix = os.path.splitext(file.filename or "video.mp4")[1] or ".mp4"
     tmp_dir = tempfile.mkdtemp(prefix="fitcoach-")
     tmp_path = os.path.join(tmp_dir, "input" + suffix)

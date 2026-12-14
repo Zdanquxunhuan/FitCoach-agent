@@ -5,7 +5,7 @@ const ACTIONS = [
   { key: "curl_barbell", name: "站姿杠铃弯举" },
   { key: "curl_cable", name: "绳索弯举" },
   { key: "row", name: "坐姿划船" },
-  { key: "pulldown", name: "双臂独立式器械高位下拉" },
+  { key: "pulldown", name: "高位下拉" },
   { key: "reverse_fly", name: "龙门架站姿反向飞鸟" },
 ];
 
