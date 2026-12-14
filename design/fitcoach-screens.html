@@ -182,6 +182,19 @@ body{
 .fold-sum .mark{color:var(--g)}
 .circle{background:conic-gradient(#008575 67%,#dfeee9 0)}
 
+
+/* 对比双帧里的简化姿态 */
+.stick{height:92px;display:flex;align-items:flex-end;justify-content:center;gap:6px;margin:6px 0}
+.stick i{display:block;background:#163e42;border-radius:6px;width:9px}
+.stick i:nth-child(1){height:58px;background:#0a7268}
+.stick i:nth-child(2){height:72px}
+.stick i:nth-child(3){height:44px}
+.frame:last-child .stick i{background:#0a7268}
+.frame:last-child .stick i:nth-child(2){background:#007565}
+strong{font-size:16px;font-weight:700}
+.bar strong{position:absolute;left:50%;transform:translateX(-50%)}
+.footer{display:flex;gap:8px;padding:10px 17px 12px;border-top:1px solid var(--line);background:#fff;margin-top:auto}
+.footer .btn{flex:1;margin-top:0;min-height:46px;font-size:14px}
 </style>
 </head>
 <body>
@@ -384,29 +397,52 @@ body{
     <div class="screen">
       <div class="screen-name"><span>05</span>前后对比</div>
       <div class="phone">
-        <div class="bar"><span class="logo"><span class="back">‹</span>FitCoach</span><span class="cap">••• │ ⊙</span></div>
+        <div class="bar"><span class="back">‹</span><strong>前后对比</strong><span class="cap">••• │ ⊙</span></div>
         <div class="body">
-          <div class="h1">我的动作变化</div>
-          <div class="sub">选同一个动作，上传两段训练视频。</div>
-          <div class="seg">
-            <span class="seg-item on">之前的视频</span>
-            <span class="seg-item">现在的视频</span>
+          <div class="row">
+            <span class="h1">坐姿划船</span>
+            <span class="link" style="padding:0">换两段视频 ›</span>
           </div>
-          <div class="observation-sm">这次，上身更稳了。</div>
-          <div class="cmp">
-            <div class="cmp-head">两次动作有什么变化？</div>
-            <div class="cmp-row head"><span class="cmp-k">观察点</span><span class="cmp-c">上次</span><span class="cmp-c">本次</span></div>
-            <div class="cmp-row"><span class="cmp-k">躯干稳定</span><span class="cmp-c">上身晃得多</span><span class="cmp-c">上身很稳</span></div>
-            <div class="cmp-row"><span class="cmp-k">拉到位幅度</span><span class="cmp-c">没拉到身体</span><span class="cmp-c">基本拉到位</span></div>
+
+          <div class="card">
+            <div class="on">▤　2 项有进步</div>
+            <div class="h1" style="font-size:23px;margin-top:6px">这次，上身更稳了</div>
+            <div class="pair">
+              <div class="frame">
+                <span class="cap-t">上次</span>
+                <div class="stick"><i></i><i></i><i></i></div>
+                <span class="cap-b">上身晃得多</span>
+              </div>
+              <div class="frame">
+                <span class="cap-t">本次</span>
+                <div class="stick"><i></i><i></i><i></i></div>
+                <span class="cap-b">上身很稳</span>
+              </div>
+            </div>
+            <div class="note">手柄最靠近身体时 · 姿势示意图</div>
           </div>
-          <div class="coach-card">
-            <div class="coach-title">下组只练一件事</div>
-            <div class="coach-cue">把回放放慢到 2 秒</div>
-            <div class="coach-reason"><span class="reason-tag">原因</span>离心控制还和上次一样：回放偏快。</div>
+
+          <div class="h2">哪里变了？</div>
+          <div class="card">
+            <div class="row item" style="font-size:14px"><b style="flex:1">躯干稳定</b><span class="sub">上身晃得多</span><span class="sub">→</span><span class="pill">上身很稳</span></div>
+            <div class="row item" style="font-size:14px"><b style="flex:1">拉到位幅度</b><span class="sub">没拉到身体</span><span class="sub">→</span><span class="pill">基本拉到位</span></div>
+            <div class="row item" style="font-size:14px"><b style="flex:1">离心控制</b><span class="sub">回放很稳</span><span class="sub">→</span><span class="pill orange">回放偏快</span></div>
           </div>
+
+          <div class="card green">
+            <b class="on">下一组试试</b>
+            <div class="h2" style="margin:5px 0 0">把回放放慢到 2 秒</div>
+            <div class="p">离心控制还和上次一样：回放偏快。</div>
+          </div>
+
+          <div class="note">仅对比动作表现，不代表力量或肌肉增长。</div>
+        </div>
+        <div class="footer">
+          <button class="btn soft">查看本次报告</button>
+          <button class="btn">继续挑战</button>
         </div>
       </div>
-      <p class="screen-note">对比只给 2–3 行、用大白话，不给分数。表头浅薄荷，行间细线。</p>
+      <p class="screen-note">参考结构：白色卡（绿字「N 项有进步」+ 结论 + 双帧示意）→ 「哪里变了？」逐行「之前 → 胶囊」→ 绿色「下一组试试」。</p>
     </div>
 
     <!-- 06 -->

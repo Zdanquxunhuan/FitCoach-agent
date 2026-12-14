@@ -1,5 +1,4 @@
 const app = getApp();
-const MAX_SECONDS = 20;
 
 const ACTIONS = [
   { key: "curl_barbell", name: "站姿杠铃弯举" },
@@ -9,10 +8,7 @@ const ACTIONS = [
   { key: "reverse_fly", name: "龙门架站姿反向飞鸟" },
 ];
 
-// 判定文字 → ASCII 类名（WXSS 不接受中文选择器）
-const VERDICT_CLASS = { 改善: "v-up", 保持: "v-keep", 退步: "v-down", 待确认: "v-unknown" };
-
-// 与单次分析一致的压缩参数
+const MAX_SECONDS = 20;
 const COMPRESS = { bitrate: 380, fps: 18, resolution: 0.36 };
 
 function compress(path) {
@@ -44,7 +40,9 @@ function uploadOnce(path, action) {
         try {
           data = JSON.parse(res.data);
         } catch (e) {}
-        if (res.statusCode !== 200 || !data) return reject(new Error((data && data.detail) || "服务返回了 " + res.statusCode));
+        if (res.statusCode !== 200 || !data) {
+          return reject(new Error((data && data.detail) || "服务返回了 " + res.statusCode));
+        }
         resolve(data);
       },
       fail: (err) => reject(new Error((err && err.errMsg) || "上传失败")),
@@ -56,7 +54,6 @@ async function upload(path, action) {
   try {
     return await uploadOnce(path, action);
   } catch (e) {
-    // 隧道偶尔断连，等 1.5 秒重试一次
     await new Promise((r) => setTimeout(r, 1500));
     return uploadOnce(path, action);
   }
@@ -66,6 +63,7 @@ Page({
   data: {
     actions: ACTIONS,
     action: "row",
+    actionLabel: "坐姿划船",
     before: null,
     after: null,
     busy: false,
@@ -73,9 +71,8 @@ Page({
     percent: 0,
     error: "",
     result: null,
-    actionLabel: "坐姿划船",
-    phase: 1,
-    phaseLabels: ["起始", "拉到位", "回放"],
+    beforeLabel: "",
+    afterLabel: "",
   },
 
   pickAction() {
@@ -87,10 +84,6 @@ Page({
         this.setData({ action: keys[res.tapIndex], actionLabel: names[res.tapIndex] });
       },
     });
-  },
-
-  chooseAction(e) {
-    this.setData({ action: e.currentTarget.dataset.key, result: null });
   },
 
   pickBefore() {
@@ -112,12 +105,12 @@ Page({
         const f = res.tempFiles[0];
         if (!f) return;
         if (f.duration && f.duration > MAX_SECONDS) {
-          this.setData({ error: "对比要求两段都短一点：请剪到 " + MAX_SECONDS + " 秒以内（5–15 秒最合适）。" });
+          this.setData({ error: "请剪到 " + MAX_SECONDS + " 秒以内（5–15 秒最合适）。" });
           return;
         }
-        const patch = {};
-        patch[slot] = { path: f.tempFilePath, duration: f.duration || 0, label: slot === "before" ? "之前" : "现在" };
-        this.setData(Object.assign({ error: "", result: null }, patch));
+        const patch = { error: "", result: null };
+        patch[slot] = { path: f.tempFilePath, duration: f.duration || 0 };
+        this.setData(patch);
       },
       fail: () => {},
     });
@@ -129,7 +122,7 @@ Page({
       this.setData({ error: "两段视频都要选：之前的和现在的。" });
       return;
     }
-    this.setData({ busy: true, error: "", result: null, step: "压缩第一段…", percent: 0 });
+    this.setData({ busy: true, error: "", result: null, step: "处理第一段…", percent: 0 });
 
     try {
       this.setData({ step: "上传之前的视频…", percent: 15 });
@@ -143,11 +136,16 @@ Page({
       this.setData({ step: "对比中…", percent: 85 });
       const cmp = await this.requestCompare(r1.analysis_id, r2.analysis_id);
 
-cmp.dimensions = (cmp.dimensions || []).map((d) =>
-        Object.assign({}, d, { vClass: VERDICT_CLASS[d.verdict] || "v-unknown" })
-      );
-      this.setData({ busy: false, percent: 100, step: "", result: cmp });
-      this.drawKeyframes();
+      const rows = (cmp.simple && cmp.simple.rows) || [];
+      this.setData({
+        busy: false,
+        percent: 100,
+        step: "",
+        result: cmp,
+        beforeLabel: rows.length ? rows[0].before : "",
+        afterLabel: rows.length ? rows[0].after : "",
+      });
+      this.drawFrames();
     } catch (err) {
       this.setData({ busy: false, percent: 0, step: "", error: err.message || String(err) });
     }
@@ -172,38 +170,34 @@ cmp.dimensions = (cmp.dimensions || []).map((d) =>
     });
   },
 
-  setPhase(e) {
-    this.setData({ phase: Number(e.currentTarget.dataset.i) }, () => this.drawKeyframes());
-  },
-
-  drawKeyframes() {
+  /** 两张小的姿势示意：各画一帧骨架 */
+  drawFrames() {
     const r = this.data.result;
-    if (!r) return;
-    const key = ["start", "peak", "release"][this.data.phase];
-    const before = (r.keyframes.before || {})[key];
-    const after = (r.keyframes.after || {})[key];
-    if (!before && !after) return;
+    if (!r || (r.simple && r.simple.blocked)) return;
+    const frames = r.keyframes || {};
+    const before = (frames.before || {}).peak;
+    const after = (frames.after || {}).peak;
 
-    wx.createSelectorQuery()
-      .select("#kf")
-      .fields({ node: true, size: true })
-      .exec((res) => {
-        const info = res && res[0];
-        if (!info || !info.node) return;
-        const canvas = info.node;
-        const dpr = wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2;
-        canvas.width = info.width * dpr;
-        canvas.height = info.height * dpr;
-        const ctx = canvas.getContext("2d");
-        ctx.scale(dpr, dpr);
-        const w = info.width;
-        const h = info.height;
-        ctx.clearRect(0, 0, w, h);
+    const paint = (selector, pts, color) => {
+      wx.createSelectorQuery()
+        .select(selector)
+        .fields({ node: true, size: true })
+        .exec((res) => {
+          const info = res && res[0];
+          if (!info || !info.node || !pts) return;
+          const canvas = info.node;
+          const dpr = wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2;
+          canvas.width = info.width * dpr;
+          canvas.height = info.height * dpr;
+          const ctx = canvas.getContext("2d");
+          ctx.scale(dpr, dpr);
+          const w = info.width;
+          const h = info.height;
+          ctx.clearRect(0, 0, w, h);
 
-        const drawOne = (pts, ox, color) => {
-          if (!pts) return;
-          const scale = h * 0.34;
-          const oy = h * 0.58;
+          const scale = h * 0.46;
+          const ox = w / 2;
+          const oy = h * 0.56;
           const xy = (i) => [ox + pts[i][0] * scale, oy + pts[i][1] * scale];
           const edges = [
             [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
@@ -211,33 +205,28 @@ cmp.dimensions = (cmp.dimensions || []).map((d) =>
             [23, 25], [25, 27], [24, 26], [26, 28],
           ];
           ctx.strokeStyle = color;
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 4;
           ctx.lineCap = "round";
-          for (const [a, b] of edges) {
+          ctx.lineJoin = "round";
+          edges.forEach(([a, b]) => {
             const p1 = xy(a);
             const p2 = xy(b);
             ctx.beginPath();
             ctx.moveTo(p1[0], p1[1]);
             ctx.lineTo(p2[0], p2[1]);
             ctx.stroke();
-          }
+          });
+          // 头
+          const nose = xy(0);
+          ctx.beginPath();
+          ctx.arc(nose[0], nose[1] + 8, scale * 0.09, 0, Math.PI * 2);
           ctx.fillStyle = color;
-          for (const i of [11, 13, 15, 23, 25, 27]) {
-            const [x, y] = xy(i);
-            ctx.beginPath();
-            ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        };
+          ctx.fill();
+        });
+    };
 
-        drawOne(before, w * 0.25, "#a8c8bb");
-        drawOne(after, w * 0.75, "#304d47");
-
-        ctx.fillStyle = "#93a8a0";
-        ctx.font = "12px sans-serif";
-        ctx.fillText("之前", w * 0.25 - 12, 18);
-        ctx.fillText("现在", w * 0.75 - 12, 18);
-      });
+    paint("#kfA", before, "#163e42");
+    paint("#kfB", after, "#0a7268");
   },
 
   goReport() {
@@ -248,7 +237,11 @@ cmp.dimensions = (cmp.dimensions || []).map((d) =>
     wx.navigateTo({ url: "/pages/challenge/challenge" });
   },
 
+  back() {
+    wx.navigateBack({ fail: () => wx.redirectTo({ url: "/pages/index/index" }) });
+  },
+
   reset() {
-    this.setData({ before: null, after: null, result: null, error: "" });
+    this.setData({ before: null, after: null, result: null, error: "", busy: false, percent: 0 });
   },
 });

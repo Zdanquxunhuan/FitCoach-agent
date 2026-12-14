@@ -1,18 +1,15 @@
 <view class="bar">
-  <view class="back-btn" bindtap="reset">‹</view>
+  <view class="back-btn" bindtap="back">‹</view>
   <text class="bar-title">前后对比</text>
   <view class="cap">•••<text class="cap-div">◉</text></view>
 </view>
 
 <view class="body with-footer">
-  <view class="row" style="margin-top:8rpx">
-    <text class="h1">{{result ? result.action_name : '我的动作变化'}}</text>
-    <view class="link" bindtap="reset">换视频 ›</view>
-  </view>
-
   <block wx:if="{{!result}}">
-    <view class="h2">选择动作</view>
-    <view class="card">
+    <text class="h1">前后对比</text>
+    <view class="small">选同一个动作，上传两段训练视频。</view>
+
+    <view class="card" style="margin-top:24rpx">
       <view class="seg">
         <view class="seg-item active">{{actionLabel}}</view>
         <view class="seg-item" bindtap="pickAction">更改 ›</view>
@@ -24,16 +21,16 @@
       <view class="item" bindtap="pickBefore">
         <view class="grow">
           <text class="b">之前的视频</text>
-          <text class="small">{{before ? '已选择' : '选择视频'}}</text>
+          <text class="small">{{before ? '已选择 · 点击重选' : '选择视频'}}</text>
         </view>
-        <text class="on">＋</text>
+        <text class="on" style="font-size:34rpx">＋</text>
       </view>
       <view class="item" bindtap="pickAfter">
         <view class="grow">
           <text class="b">现在的视频</text>
-          <text class="small">{{after ? '已选择' : '选择视频'}}</text>
+          <text class="small">{{after ? '已选择 · 点击重选' : '选择视频'}}</text>
         </view>
-        <text class="on">＋</text>
+        <text class="on" style="font-size:34rpx">＋</text>
       </view>
     </view>
 
@@ -43,54 +40,47 @@
     <view class="note">两段各 5–15 秒，尽量同一机位、相近重量。</view>
   </block>
 
-  <block wx:if="{{result && result.simple}}">
-    <view class="card dark" style="margin-top:24rpx">
-      <view class="row">
-        <view class="lime">▤　{{result.simple.blocked ? '无法对比' : result.summary}}</view>
-        <text class="pill">{{result.simple.blocked ? '—' : result.counts.improved + ' 项'}}</text>
-      </view>
-      <view class="h1">{{result.simple.lead}}</view>
+  <block wx:if="{{result}}">
+    <view class="row" style="margin-top:8rpx">
+      <text class="h1">{{result.action_name}}</text>
+      <view class="link" bindtap="reset">换两段视频 ›</view>
     </view>
 
-    <block wx:if="{{!result.simple.blocked}}">
-      <view class="pair">
+    <view class="card">
+      <view class="on">▤　{{result.counts.improved}} 项有进步</view>
+      <view class="h1" style="font-size:46rpx;margin-top:12rpx">{{result.simple.lead}}</view>
+
+      <view class="pair" wx:if="{{!result.simple.blocked}}">
         <view class="frame">
           <text class="cap-t">上次</text>
-          <view class="cap-b">之前</view>
+          <canvas type="2d" id="kfA" class="kf-mini"></canvas>
+          <text class="cap-b">{{beforeLabel}}</text>
         </view>
         <view class="frame">
           <text class="cap-t">本次</text>
-          <view class="cap-b">现在</view>
+          <canvas type="2d" id="kfB" class="kf-mini"></canvas>
+          <text class="cap-b">{{afterLabel}}</text>
         </view>
       </view>
 
+      <view class="note">手柄最靠近身体时 · 姿势示意图</view>
+    </view>
+
+    <block wx:if="{{!result.simple.blocked}}">
       <view class="h2">哪里变了？</view>
       <view class="card">
-        <view class="item" wx:for="{{result.simple.rows}}" wx:key="label" style="font-size:28rpx">
+        <view class="row item" wx:for="{{result.simple.rows}}" wx:key="label" style="font-size:28rpx">
           <text class="b" style="flex:1">{{item.label}}</text>
-          <text class="sub">{{item.before}} →</text>
+          <text class="sub">{{item.before}}</text>
+          <text class="sub">→</text>
           <text class="pill">{{item.after}}</text>
         </view>
       </view>
 
       <view class="card green">
-        <text class="lime" style="color:#076b60">下一组试试</text>
+        <text class="on">下一组试试</text>
         <view class="h2" style="margin:10rpx 0 0">{{result.simple.cue}}</view>
         <view class="p" wx:if="{{result.simple.reason}}">{{result.simple.reason}}</view>
-      </view>
-
-      <view class="h2">关键帧</view>
-      <view class="card">
-        <canvas type="2d" id="kf" class="demo-canvas"></canvas>
-        <view class="seg">
-          <view
-            class="seg-item {{phase === index ? 'active' : ''}}"
-            wx:for="{{phaseLabels}}"
-            wx:key="*this"
-            data-i="{{index}}"
-            bindtap="setPhase"
-          >{{item}}</view>
-        </view>
       </view>
     </block>
 
