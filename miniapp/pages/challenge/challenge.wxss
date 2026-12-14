@@ -1,4 +1,3 @@
-@import "../../evidence.wxss";
 .switcher {display:flex;gap:48rpx;border-bottom:2rpx solid #dce8e4;margin:16rpx 0 32rpx}
 .switcher view {padding:24rpx 4rpx;color:#607775;font-weight:600;border-bottom:6rpx solid transparent}
 .switcher .chosen {border-color:var(--g);color:var(--g)}
