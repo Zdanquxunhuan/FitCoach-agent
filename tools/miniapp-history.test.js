@@ -3,7 +3,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const history = require("../miniapp/utils/history");
 const store = new Map();
-global.getApp = () => ({getApiBase: () => "https://example.invalid"});
+global.getApp = () => ({
+  getApiBase: () => "https://example.invalid",
+  resolveApiBase: () => Promise.resolve("https://example.invalid"),
+});
 global.wx = {
   getStorageSync: key => store.get(key),
   setStorageSync: (key,value) => store.set(key,value),

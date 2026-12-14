@@ -3,6 +3,9 @@ const history = require("../../utils/history");
 const app = getApp();
 
 const ACTIONS = [
+  { key: "pushdown", name: "绳索下压" },
+  { key: "dip", name: "双杠臂屈伸" },
+  { key: "bench_press", name: "卧推" },
   { key: "curl_barbell", name: "站姿杠铃弯举" },
   { key: "curl_cable", name: "绳索弯举" },
   { key: "row", name: "坐姿划船" },
@@ -13,9 +16,9 @@ const ACTIONS = [
 const MAX_SECONDS = 20;
 const COMPRESS = { bitrate: 420, fps: 18, resolution: 0.38 };
 
-function compress(path) {
+function compress(path, size) {
   return new Promise((resolve) => {
-    if (!wx.compressVideo) return resolve(path);
+    if (!wx.compressVideo || (size > 0 && size <= 2 * 1024 * 1024)) return resolve(path);
     wx.compressVideo({
       src: path,
       quality: "medium",
@@ -28,10 +31,11 @@ function compress(path) {
   });
 }
 
-function uploadOnce(path, action) {
+async function uploadOnce(path, action) {
+  const base = await app.resolveApiBase();
   return new Promise((resolve, reject) => {
     wx.uploadFile({
-      url: app.getApiBase() + "/api/v1/analyses",
+      url: base + "/api/v1/analyses",
       filePath: path,
       name: "file",
       header: { "bypass-tunnel-reminder": "true" },
@@ -65,6 +69,7 @@ Page({
   ...evidence.handlers,
   data: {
     actions: ACTIONS,
+    actionIndex: ACTIONS.findIndex(x => x.key === "row"),
     action: "row",
     actionLabel: "坐姿划船",
     before: null,
@@ -85,15 +90,10 @@ Page({
     }
   },
 
-  pickAction() {
-    const keys = ACTIONS.map((a) => a.key);
-    const names = ACTIONS.map((a) => a.name);
-    wx.showActionSheet({
-      itemList: names,
-      success: (res) => {
-        this.setData({ action: keys[res.tapIndex], actionLabel: names[res.tapIndex] });
-      },
-    });
+  pickAction(e) {
+    const index = Number(e.detail.value);
+    const item = ACTIONS[index];
+    if (item) this.setData({action:item.key,actionLabel:item.name,actionIndex:index});
   },
 
   pickBefore() {
@@ -119,7 +119,7 @@ Page({
           return;
         }
         const patch = { error: "", result: null };
-        patch[slot] = { path: f.tempFilePath, duration: f.duration || 0 };
+        patch[slot] = { path: f.tempFilePath, size:f.size, duration: f.duration || 0 };
         this.setData(patch);
       },
       fail: () => {},
@@ -136,11 +136,11 @@ Page({
 
     try {
       this.setData({ step: "上传之前的视频…", percent: 15 });
-      const p1 = await compress(before.path);
+      const p1 = await compress(before.path, before.size);
       const r1 = await upload(p1, action);
 
       this.setData({ step: "上传现在的视频…", percent: 55 });
-      const p2 = await compress(after.path);
+      const p2 = await compress(after.path, after.size);
       const r2 = await upload(p2, action);
 
       this.setData({ step: "对比中…", percent: 85 });

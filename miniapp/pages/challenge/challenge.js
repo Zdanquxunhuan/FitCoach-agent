@@ -3,9 +3,9 @@ const app = getApp();
 const COMPRESS = { bitrate: 420, fps: 18, resolution: 0.38 };
 const history = require("../../utils/history");
 
-function compress(path) {
+function compress(path, size) {
   return new Promise((resolve) => {
-    if (!wx.compressVideo) return resolve(path);
+    if (!wx.compressVideo || (size > 0 && size <= 2 * 1024 * 1024)) return resolve(path);
     wx.compressVideo({
       src: path,
       quality: "medium",
@@ -18,10 +18,11 @@ function compress(path) {
   });
 }
 
-function upload(path, action) {
+async function upload(path, action) {
+  const base = await app.resolveApiBase();
   return new Promise((resolve, reject) => {
     wx.uploadFile({
-      url: app.getApiBase() + "/api/v1/analyses",
+      url: base + "/api/v1/analyses",
       filePath: path,
       name: "file",
       header: { "bypass-tunnel-reminder": "true" },
@@ -132,19 +133,19 @@ Page({
         wx.showModal({
           title:ch.actionName,content:"提交这段视频并与挑战开始时的表现对比？",
           confirmText:"提交复盘",cancelText:"重新选择",
-          success:r => { if (r.confirm) this.runVerify(f.tempFilePath); else if (r.cancel) this.submit(); }
+          success:r => { if (r.confirm) this.runVerify(f.tempFilePath, f.size); else if (r.cancel) this.submit(); }
         });
       },
       fail: () => {},
     });
   },
 
-  async runVerify(path) {
+  async runVerify(path, size) {
     const ch = this.data.challenge;
     this.setData({ busy: true, error: "", step: "压缩视频…", percent: 10 });
 
     try {
-      const p = await compress(path);
+      const p = await compress(path, size);
       this.setData({ step: "上传最新表现…", percent: 40 });
       const report = await upload(p, ch.action);
 

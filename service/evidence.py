@@ -32,7 +32,11 @@ def extract(path, rows, side, reps):
     """Pick one complete rep near the median return duration; use source frame IDs."""
     median = np.median([r["down_s"] for r in reps])
     number, rep = min(enumerate(reps, 1), key=lambda pair: abs(pair[1]["down_s"] - median))
-    start, end = rep["i1"], rep["i2"]
+    if rep.get("lower_first"):
+        start, end = rep["i0"], rep["i1"]
+        rep = dict(rep, t_top=rep["t_start"])
+    else:
+        start, end = rep["i1"], rep["i2"]
     visible = [r for r in rows[start:end+1] if r["vis_"+side] >= .55]
     if not visible or visible[0]["idx"] != start or visible[-1]["idx"] != end:
         return None

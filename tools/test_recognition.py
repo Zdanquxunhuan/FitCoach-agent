@@ -37,6 +37,51 @@ class RecognitionTest(unittest.TestCase):
         ]:
             self.assertEqual(classify(features(trajectory(start,end),"l"))["action"], action)
 
+    def test_bench_and_dip_have_distinct_reference_frames(self):
+        rows = trajectory((0,-1,-.5,10,15),(.1,0,.2,120,130))
+        for r in rows:
+            for j in (23,24):
+                r["pts"][j] = (r["pts"][11][0]+100,50)
+        self.assertEqual(classify(features(rows,"l"))["family"],"bench_press")
+        rows = trajectory((.1,1,.5,10,15),(.1,.45,0,120,130))
+        for r in rows:
+            travel = 150-r["pts"][15][1]
+            for j in range(len(r["pts"])):
+                x,y = r["pts"][j]
+                r["pts"][j] = x,y+travel
+        self.assertEqual(classify(features(rows,"l"))["family"],"dip")
+
+    def test_press_timing_preserves_lowering_order(self):
+        rows = trajectory((0,-1,-.5,10,15),(.1,0,.2,120,130))
+        for r in rows:
+            r["t"] = r["idx"]/20 if r["idx"] <= 20 else 1+(r["idx"]-20)/40
+        rows[12]["vis_l"] = .5
+        reps, _ = segment(rows, "l", action="bench_press")
+        self.assertEqual(len(reps),1)
+        self.assertTrue(reps[0]["timing_only"])
+        self.assertGreater(reps[0]["down_s"],reps[0]["up_s"])
+        reps, _ = segment(rows, "l", action="dip")
+        self.assertTrue(reps[0]["lower_first"])
+        self.assertGreater(reps[0]["down_s"],reps[0]["up_s"])
+
+    def test_pushdown_begins_with_extension(self):
+        rows = trajectory((.3,.2,.6,110,170),(.6,1,.6,10,155))
+        reps, _ = segment(rows,"l",action="pushdown")
+        self.assertEqual(len(reps),1)
+        self.assertAlmostEqual(reps[0]["t_top"],1,delta=.1)
+
+    def test_press_compare_reports_measurements_without_grade(self):
+        from service.compare import compare
+        def one(seconds):
+            reps = [dict(range_deg=72.2, up_s=.7, down_s=seconds)]
+            report = build(dict(action="dip", reps=reps, avg_rep_s=seconds+.7, caveats=[]))
+            return dict(report=report,action="dip",rep_count=1,video={"duration_s":3},
+                        quality={"side":"left","visibility":.75})
+        result = compare(one(.8),one(1.2))
+        self.assertTrue(result["simple"]["measured"])
+        self.assertEqual(result["counts"]["improved"],0)
+        self.assertEqual(result["simple"]["rows"][0]["after"],"0.70/1.20 秒")
+
     def test_static_is_unknown(self):
         pose = (.2,.4,.3,40,80)
         self.assertEqual(classify(features(trajectory(pose,pose),"l"))["action"],"unknown")

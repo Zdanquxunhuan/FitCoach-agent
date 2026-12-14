@@ -37,7 +37,7 @@
       <view class="small" wx:if="{{pending.note}}">{{pending.note}}</view>
       <view class="small" wx:if="{{pending.warning}}">{{pending.warning}}</view>
       <view class="row" style="margin-top:24rpx">
-        <view class="btn line" style="flex:1" bindtap="changePending">更改动作</view>
+        <picker style="flex:1" range="{{actionOptions}}" value="{{actionIndex}}" bindchange="changePending"><view class="btn line">更改动作</view></picker>
         <view class="btn" style="flex:1.4;margin-left:16rpx" bindtap="confirmPending">{{pending.chooseGear ? "选择器械" : "确认，查看报告"}}</view>
       </view>
     </view>

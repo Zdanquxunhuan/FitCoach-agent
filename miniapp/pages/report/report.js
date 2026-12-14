@@ -85,6 +85,8 @@ Page({
       cycles, activeCycle:-1, slow:false,
       clip:clip && clip.id === q.id ? clip.path : "",
       isRow:payload.action === "row",
+      press:["dip","bench_press","pushdown"].includes(payload.action),
+      effort:({dip:"撑起",bench_press:"推起",pushdown:"下压"})[payload.action] || "发力",
       partial:(payload.quality || {}).partial || 0
     });
     // 中文名最可靠：老报告没有 action 字段时也能对上

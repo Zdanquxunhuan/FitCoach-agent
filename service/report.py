@@ -316,7 +316,32 @@ PROFILES: dict[str, dict[str, Any]] = {
 }
 
 
+def _press_report(m):
+    from .classify import NAMES
+    action, reps = m["action"], m["reps"]
+    label = {"dip":"撑起","bench_press":"推起","pushdown":"下压"}[action]
+    release = "回放" if action == "pushdown" else "下放"
+    up = median(r["up_s"] for r in reps)
+    down = median(r["down_s"] for r in reps)
+    usable = [r["range_deg"] for r in reps if r.get("range_deg") is not None]
+    checks = [dict(_check("动作节奏","已测量",f"中位数 · {label} {up:.2f} 秒 · {release} {down:.2f} 秒"),
+                   display=f"{up:.2f}/{down:.2f} 秒"),
+              _check("屈伸幅度","已测量" if usable else "待确认",
+                     f"二维肘角变化中位数 {median(usable):.0f}° · 可评 {len(usable)}/{len(reps)} 次" if usable else "关节遮挡，无法稳定测量")]
+    checks[1]["display"] = f"{median(usable):.0f}°" if usable else "待确认"
+    for r in reps:
+        r["flags"] = ["仅供节奏参考"] if r.get("timing_only") else []
+    summary = f"完整往返 {len(reps)} 次，{label}中位时长 {up:.2f} 秒"
+    return dict(action_name=NAMES[action],rep_count=len(reps),avg_rep_s=m["avg_rep_s"],
+                summary=summary,final=summary,verdict="已观察到完整往返",checks=checks,
+                issues=[], strengths=[],timeline=[],tempo={"up":f"{up:.2f} 秒","down":f"{down:.2f} 秒"},
+                limitations=m["caveats"]+["仅记录往返与节奏，未验证器械、负重和动作标准度。"])
+
+
 def build(m: dict[str, Any]) -> dict[str, Any]:
+    from .classify import PRESS
+    if m["action"] in PRESS:
+        return _press_report(m)
     profile = PROFILES.get(m["action"], PROFILES["curl_barbell"])
     checks = profile["checks"](m)
     reps = m["reps"]

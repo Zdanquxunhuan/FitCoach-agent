@@ -3,6 +3,9 @@ const app = getApp();
 
 // 上传前压缩：4G 上传几十兆的原始视频基本必挂
 const ACTION_META = {
+  pushdown: ["绳索下压", "侧拍，拍清拉索方向"],
+  dip: ["双杠臂屈伸", "侧拍，肩肘与双杠入镜"],
+  bench_press: ["卧推", "侧拍，肩肘腕入镜"],
   auto: ["自动识别", "上传后由系统判断是哪个动作"],
   curl_barbell: ["站姿杠铃弯举", "肱二头肌 · 侧身拍摄"],
   curl_cable: ["绳索弯举", "肱二头肌 · 侧身拍摄"],
@@ -11,6 +14,7 @@ const ACTION_META = {
   reverse_fly: ["龙门架站姿反向飞鸟", "三角肌后束 · 正面或背面拍摄"],
 };
 
+const actionKeys = Object.keys(ACTION_META).filter(key => key !== "auto");
 const COMPRESS = { bitrate: 420, fps: 18, resolution: 0.38 };
 const MAX_SECONDS = 30;
 
@@ -21,6 +25,7 @@ Page({
     status: "",
     error: "",
     action: "auto",
+    actionOptions: actionKeys.map(key => ACTION_META[key][0]),
     actionName: "自动识别",
     actionSub: "上传后由系统判断是哪个动作",
     canRetry: false,
@@ -72,28 +77,11 @@ Page({
     wx.setNavigationBarTitle({title: "FitCoach"});
   },
 
-  changePending() {
-    const keys = ["curl_barbell", "curl_cable", "row", "pulldown", "reverse_fly"];
-    const names = keys.map((k) => ACTION_META[k][0]);
-    wx.showActionSheet({
-      itemList: names,
-      success: (res) => {
-        const key = keys[res.tapIndex];
-        const path = this.data.preview;
-        if (!path) {
-          wx.showToast({ title: "视频已释放，请重新选择", icon: "none" });
-          return;
-        }
-        this.setData({
-          action: key,
-          actionName: ACTION_META[key][0],
-          actionSub: ACTION_META[key][1],
-          pending: null,
-        });
-
-        this.upload(this.retryPath, this.retrySize);
-      },
-    });
+  changePending(e) {
+    const action = actionKeys[Number(e.detail.value)];
+    if (!action || this.data.busy) return;
+    this.setData({action,actionName:ACTION_META[action][0],actionSub:ACTION_META[action][1],pending:null});
+    this.upload(this.retryPath, this.retrySize);
   },
 
   pick() {
@@ -133,9 +121,8 @@ Page({
     });
 
     // 小文件直接上传，避免低分辨率竖屏再次缩小后丢失手腕。
-    if (!wx.compressVideo || (size > 0 && size <= 1024 * 1024)) {
-      this.upload(path, size);
-      return;
+    if (!wx.compressVideo || (size > 0 && size <= 2 * 1024 * 1024)) {
+      return this.upload(path, size);
     }
 
     wx.compressVideo({
@@ -178,7 +165,11 @@ Page({
     });
 
     const begin = Date.now();
-    const base = app.getApiBase();
+    // 真机（含真机调试）不一定能访问 127.0.0.1，先探测出这台设备真正能连上的接口。
+    return app.resolveApiBase().then((base) => this.sendFile(base, path, begin));
+  },
+
+  sendFile(base, path, begin) {
     const task = wx.uploadFile({
       url: base + "/api/v1/analyses",
       filePath: path,
@@ -199,7 +190,7 @@ Page({
             busy: false,
             status: "",
             percent: 0,
-            error: this.explain(res.statusCode, data),
+            error: this.explain(res.statusCode, data, base),
           });
           return;
         }
@@ -213,6 +204,7 @@ Page({
         const key = det && det.action ? det.action : this.data.action;
         const meta = ACTION_META[key] || ["", ""];
         this.setData({
+          actionIndex: Math.max(0, actionKeys.indexOf(key)),
           pending: {
             chooseGear: !!(det && det.ambiguous && key.startsWith("curl_")),
             name: (det && det.ambiguous && key.startsWith("curl_") ? "弯举 · 请确认器械" : "") || (det && det.name) || meta[0] || (data.report && data.report.action_name) || "",
@@ -224,6 +216,8 @@ Page({
       },
       fail: (err) => {
         const message = (err && err.errMsg) || "";
+        // 连接层失败说明这个地址不能用，下次上传重新探测。
+        app.forgetApiBase();
         this.setData({
           canRetry: /socket hang up|ECONNRESET|CONNECTION_REFUSED|ECONNREFUSED|timeout|timed out|network/i.test(message),
           busy: false,
@@ -240,20 +234,24 @@ Page({
       const label = value >= 70 ? "上传完成，分析中…" : "上传中… " + value + "%";
       this.setData({ percent: value, status: label });
     });
+    return task;
   },
 
-  explain(status, data) {
+  explain(status, data, base) {
     if (data && data.detail) return data.detail;
     if (status === 200) return "接口没有返回有效的分析报告，请检查训练记录中的「接口设置」。";
     if (status === 404) return "接口地址不对（404），检查训练记录中的「接口设置」。";
     if (status === 413) return "视频太大了，换一段短一点的。";
-    if (status >= 500) return "服务端出错了（" + status + "），稍后再试。";
+    if (status >= 500) {
+      // 503 多半是中转（隧道/代理）挂了：把正在用的地址一起显示，方便判断是谁返回的。
+      return "服务端出错了（" + status + "），稍后再试。接口：" + (base || app.getApiBase());
+    }
     return "服务返回了 " + status;
   },
 
   explainFail(msg, base) {
     if (/socket hang up|ECONNRESET|CONNECTION_REFUSED|ECONNREFUSED/i.test(msg)) {
-      return base === "http://127.0.0.1:8100"
+      return base === app.globalData.localApiBase
         ? "本机分析服务连接中断，请确认服务已在 8100 端口启动后重试。"
         : "分析服务连接中断，请重试或在训练记录的「接口设置」中检查地址。";
     }
@@ -263,6 +261,7 @@ Page({
     if (msg.indexOf("domain list") >= 0) {
       return "当前接口未通过微信域名校验，请检查小程序的上传域名配置。";
     }
-    return "上传失败：" + (msg || "网络异常");
+    // 真机连不上时，把能用的局域网地址直接给出来，省得再去翻设置。
+    return "上传失败：" + (msg || "网络异常") + "（接口 " + (base || app.getApiBase()) + "）。真机可在「训练记录 → 接口设置」填电脑局域网地址 " + app.globalData.lanApiBase + "。";
   },
 });

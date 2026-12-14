@@ -78,6 +78,14 @@ function localCompare(a,b) {
     dimensions.push({label:c.label,before:c.grade,after:d.grade,
       verdict: !comparable || isNaN(diff) ? "待确认" : diff > 0 ? "改善" : diff < 0 ? "退步" : "保持"});
   }
+  if (comparable && b.report.checks.some(c => c.display)) {
+    const rows = b.report.checks.filter(c => c.display).map(c => {
+      const first = a.report.checks.find(x => x.label === c.label);
+      return {label:c.label,before:(first && first.display) || "待确认",after:c.display};
+    });
+    return {action_name:b.report.action_name,dimensions,counts:{improved:0},comparability:{comparable},
+      simple:{blocked:false,measured:true,lead:"对照发力与回放时长，不评优劣",rows,cue:""}};
+  }
   const improved = dimensions.filter(d => d.verdict === "改善").length;
   const summary = comparable ? "按历史报告对比，" + improved + " 项改善" : "请检查动作、视频是否重复、可见侧及分析版本是否一致";
   return {action_name:b.report.action_name,summary,dimensions,counts:{improved},comparability:{comparable},
@@ -85,9 +93,10 @@ function localCompare(a,b) {
     simple:{blocked:!comparable,lead:summary,rows:dimensions,cue:((b.report.issues || [])[0] || {}).advice || ""}};
 }
 
-function compare(before, after) {
+async function compare(before, after) {
+  const base = await getApp().resolveApiBase();
   return new Promise((resolve,reject) => wx.request({
-    url:getApp().getApiBase()+"/api/v1/compare_ids", method:"POST",
+    url:base+"/api/v1/compare_ids", method:"POST",
     header:{"Content-Type":"application/json","bypass-tunnel-reminder":"true"},
     data:{before_id:before,after_id:after},
     success(r) {

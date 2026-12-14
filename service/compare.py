@@ -198,6 +198,11 @@ def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
     if not comparability["comparable"]:
         headline = verdict_line = comparability["reasons"][0]
 
+    simple = _simple_view_safe(comparability, dimensions, after, next_goal)
+    if comparability["comparable"] and any("display" in c for c in a_checks.values()):
+        simple = dict(blocked=False, measured=True, lead="对照发力与回放时长，不评优劣",
+                      cue="",rows=[dict(label=k, before=b_checks[k]["display"], after=c["display"])
+                      for k,c in a_checks.items() if "display" in c and "display" in b_checks.get(k,{})])
     return {
         "action_name": after["report"]["action_name"],
         "counts": counts,
@@ -205,7 +210,7 @@ def compare(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
         "headline": headline,
         "verdict_line": verdict_line,
         "next_goal": next_goal,
-        "simple": _simple_view_safe(comparability, dimensions, after, next_goal),
+        "simple": simple,
         "summary": _summary(counts) if comparability["comparable"] else headline,
         "comparability": comparability,
         "before_meta": _meta(before),

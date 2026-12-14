@@ -2,12 +2,16 @@
 from statistics import median
 
 
-def segment(rows, side, fly=False):
+def segment(rows, side, fly=False, action=None):
     signal = "fly" if fly else "flex_" + side
     visibility = "fly_vis" if fly else "vis_" + side
+    # Bench wrists can be partly hidden by the weights. Lower-confidence
+    # samples may support timing only, never an angle grade.
+    bench = action == "bench_press"
+    lower_first = action in ("dip", "bench_press")
     groups = []
     for row in rows:
-        if row[visibility] < 0.55:
+        if row[visibility] < (0.42 if bench else 0.55):
             continue
         if not groups or row["t"] - groups[-1][-1]["t"] > 0.18:
             groups.append([])
@@ -18,6 +22,8 @@ def segment(rows, side, fly=False):
         if len(group) < 6:
             continue
         values = [r[signal] for r in group]
+        if action == "pushdown":
+            values = [180-v for v in values]
         x = [median(values[max(0,i-1):i+2]) for i in range(len(values))]
         start = peak = 0
         returning = False
@@ -39,11 +45,11 @@ def segment(rows, side, fly=False):
             if x[peak] - v < max(threshold, 0.60 * (x[peak]-x[start])):
                 continue
             end = i
-            while end + 1 < len(x) and x[end+1] <= x[end] + 2:
-                end += 1
-                if x[end] > min(x[i:end]) + 4:
+            for j in range(i+1, len(x)):
+                if x[j] > x[end] + 10:
                     break
-            end = min(range(i,end+1), key=x.__getitem__)
+                if x[j] < x[end]:
+                    end = j
             a,b,c = (group[j]["t"] for j in (start,peak,end))
             if min(b-a,c-b) >= 0.16 and c-a >= 0.5:
                 part = group[start:end+1]
@@ -56,6 +62,12 @@ def segment(rows, side, fly=False):
                     swing=round(max(r["shf_"+side] for r in part)-min(r["shf_"+side] for r in part),1),
                     torso=round(max(torsos)-min(torsos),1) if stable else None,
                     i0=group[start]["idx"],i1=group[peak]["idx"],i2=group[end]["idx"]))
+                rep = cycles[-1]
+                if lower_first:
+                    rep["down_s"], rep["up_s"] = rep["up_s"], rep["down_s"]
+                    rep["lower_first"] = True
+                if bench and any(r[visibility] < .55 for r in part):
+                    rep["timing_only"] = True
             returning = False
             start = peak = end
         partial += int(returning)

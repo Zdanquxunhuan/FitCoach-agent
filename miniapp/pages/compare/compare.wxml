@@ -7,7 +7,7 @@
     <view class="card" style="margin-top:24rpx">
       <view class="seg">
         <view class="seg-item active">{{actionLabel}}</view>
-        <view class="seg-item" bindtap="pickAction">更改 ›</view>
+        <picker class="seg-item" range="{{actions}}" range-key="name" value="{{actionIndex}}" bindchange="pickAction">更改 ›</picker>
       </view>
     </view>
 
@@ -47,7 +47,7 @@
     </view>
 
     <view class="card">
-      <view class="on" wx:if="{{!result.simple.blocked}}">▤　{{result.counts.improved}} 项有进步</view>
+      <view class="on" wx:if="{{!result.simple.blocked && !result.simple.measured}}">▤　{{result.counts.improved}} 项有进步</view>
       <view class="h1" style="font-size:46rpx;margin-top:12rpx">{{(evidence && evidence.headline) || result.simple.lead}}</view>
 
       <view class="small">{{dates[0]}} → {{dates[1]}}</view>
@@ -55,7 +55,7 @@
     </view>
 
     <block wx:if="{{!result.simple.blocked}}">
-      <view class="h2">哪里变了？</view>
+      <view class="h2">{{result.simple.measured ? "发力 / 回放 · 中位数" : "哪里变了？"}}</view>
       <view class="card">
         <view class="row item" wx:for="{{result.simple.rows}}" wx:key="label" style="font-size:28rpx">
           <text class="b" style="flex:1">{{item.label}}</text>

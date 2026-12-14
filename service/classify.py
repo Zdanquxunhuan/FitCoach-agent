@@ -4,9 +4,13 @@ from __future__ import annotations
 from typing import Any
 import numpy as np
 
-ACTIONS = ["curl_barbell", "curl_cable", "row", "pulldown", "reverse_fly"]
+PRESS = ("pushdown", "dip", "bench_press")
+ACTIONS = [*PRESS, "curl_barbell", "curl_cable", "row", "pulldown", "reverse_fly"]
 
 NAMES = {
+    "pushdown": "绳索下压",
+    "dip": "双杠臂屈伸",
+    "bench_press": "卧推",
     "curl_barbell": "站姿杠铃弯举",
     "curl_cable": "绳索弯举",
     "row": "坐姿划船",
@@ -35,7 +39,19 @@ def features(rows, side):
     width = np.abs(pts[:, 11, 0] - pts[:, 12, 0]) / scale
     frontal = (len(both) >= .65 * len(rows) and np.median(width[both]) > .35
                and span(spread[both]) > .6 and np.percentile(spread[both], 90) > 1.)
+    flex = np.array([r["flex_" + side] for r in rows])
+    times = np.array([r["t"] for r in rows])
+    # Estimate phase speeds over short intervals rather than frame noise.
+    stride = max(1, int(round(.15 / max(.01, np.median(np.diff(times))))))
+    speed = (flex[stride:] - flex[:-stride]) / np.maximum(.01, times[stride:] - times[:-stride])
+    extension, flexion = -speed[speed < -35], speed[speed > 35]
+    faster_extension = (min(len(extension), len(flexion)) >= 4
+                        and np.median(extension) > np.median(flexion)*1.15)
     return dict(
+        horizontal=float(np.median(abs(hip[:,0]-shoulder[:,0])) / scale),
+        hand_motion=span(pts[:,15+offset,1])/scale,
+        body_motion=span(shoulder[:,1])/scale,
+        extension_dominant=bool(faster_extension and np.percentile(flex,10)<35),
         elbow_range=span([r["flex_" + side] for r in rows]),
         shoulder_range=span([r["shf_" + side] for r in rows]),
         torso_range=span([r["signed"] for r in rows if r["hips"] >= .55])
@@ -56,7 +72,12 @@ def classify(f: dict[str, Any]) -> dict[str, Any]:
     dx, dy = f["dx"], f["dy"]
     high, low = f["wrist_high"], f["wrist_low"]
     scores = dict.fromkeys(ACTIONS, 0)
-    if high < -.35 and dy > .35 and f["elbow_travel"] > .22 and bend > 25:
+    if f["horizontal"] > .72 and high < -.45 and dy > .4 and bend > 35:
+        scores["bench_press"] = 90
+    elif (f["body_motion"] > .25 and f["hand_motion"] < .16 and high > .15
+          and swing > 32 and bend > 35):
+        scores["dip"] = 90
+    elif high < -.35 and dy > .35 and f["elbow_travel"] > .22 and bend > 25:
         scores["pulldown"] = 90
     # 侧拍时手臂朝向镜头，二维屈肘角可能剧烈变化。
     if low < .35 and high > -.4 and f["elbow_height"] < .38 and (
@@ -69,11 +90,16 @@ def classify(f: dict[str, Any]) -> dict[str, Any]:
         if dy > .25 and dy > dx and swing < 40 and high < .65:
             scores["curl_barbell"] = scores["curl_cable"] = 70 if moving else 85
 
+    if scores["curl_barbell"] and f["extension_dominant"]:
+        scores["pushdown"] = 88
+
     ranked = sorted(scores, key=scores.get, reverse=True)
     top = ranked[0] if scores[ranked[0]] else "unknown"
     curl = top.startswith("curl")
     note = None
-    if curl:
+    if top == "pushdown":
+        note = "伸肘较快，疑似下压。请核对拉索是否来自上方，若从下方向上拉，请改选弯举。"
+    elif curl:
         note = "已识别为弯举，请确认器械。"
     elif top == "reverse_fly" and not f["frontal_spread"]:
         note = "疑似反向飞鸟，请核对动作。侧面只能观察往返，无法判断打开幅度。"

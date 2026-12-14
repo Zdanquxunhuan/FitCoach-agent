@@ -22,9 +22,13 @@ if not errorlevel 1 (
   timeout /t 3 >nul
   exit /b 0
 )
+for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do if not defined LANIP set "LANIP=%%a"
+set "LANIP=%LANIP: =%"
 echo Starting FitCoach at http://127.0.0.1:8100
+if defined LANIP echo Real devices (phone / 真机调试) use http://%LANIP%:8100 - allow it in the Windows firewall prompt.
 echo Keep this window open. Press Ctrl+C to stop.
-"%PYTHON%" -m uvicorn service.main:app --host 127.0.0.1 --port 8100
+rem Phones cannot reach 127.0.0.1, so listen on the LAN. Use 127.0.0.1 here for local-only.
+"%PYTHON%" -m uvicorn service.main:app --host 0.0.0.0 --port 8100
 if errorlevel 1 pause
 exit /b %errorlevel%
 

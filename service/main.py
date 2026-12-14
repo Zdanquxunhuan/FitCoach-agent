@@ -33,7 +33,7 @@ MODEL = os.environ.get(
     "FITCOACH_MODEL",
     r"F:\myproject\FitCoach-agent\.spike\models\pose_landmarker_lite.task",
 )
-ENGINE = "0.4.0"
+ENGINE = "0.5.0"
 REFERENCE_ROM = 140.0
 
 L_SHOULDER, L_ELBOW, L_WRIST = 11, 13, 15
@@ -155,17 +155,20 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
     if action == "auto":
         action = detected["action"]
     else:
-        if ("curl" if action.startswith("curl") else action) != detected["family"]:
+        requested = "curl" if action.startswith("curl") else action
+        if requested != detected["family"] and {requested, detected["family"]} != {"curl","pushdown"}:
             raise HTTPException(422, "画面与所选动作不符，请核对动作或更换拍摄角度")
         detected["ambiguous"] = None
 
     fly = action == "reverse_fly"
     if fly:
         classify_module.fly_signal(rows, side_key, _feats)
-    reps, partial = segment(rows, side_key, fly)
+    reps, partial = segment(rows, side_key, fly, action)
     if not reps:
         raise HTTPException(422, "未找到完整往返，请拍清肩、肘和手腕，保留起始与回放过程")
     caveats = ["仅根据手腕轨迹识别往返，无法确认水平打开幅度。"] if fly else []
+    if any(r.get("timing_only") for r in reps):
+        caveats.append("部分关节短暂被遮挡，标注的次数仅供节奏参考。")
     if partial:
         caveats.append(f"有 {partial} 段未观察到完整回放，未计入次数")
     if side_vis < 0.6:
@@ -197,7 +200,8 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
             r0 = min(reps, key=lambda r: abs(r["up_s"] - median_up))
         else:
             r0 = min(reps, key=lambda r: abs(r["top"]-top)+abs(r["bottom"]-bottom))
-        i_mid = (r0["i1"] + r0["i2"]) // 2
+        peak, end = ("i0","i1") if r0.get("lower_first") else ("i1","i2")
+        i_mid = (r0[peak] + r0[end]) // 2
 
         def _norm(idx: int):
             if idx < 0 or idx >= len(rows):
@@ -212,7 +216,7 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
 
         keyframes = {
             "start": _norm(r0["i0"]),
-            "peak": _norm(min(r0["i1"], len(rows) - 1)),
+            "peak": _norm(r0[peak]),
             "release": _norm(min(i_mid, len(rows) - 1)),
         }
     vertical_ratio = _feats["hand_vertical_ratio"]
@@ -234,6 +238,12 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
         "reps": reps,
     }
 
+    if action in classify_module.PRESS:
+        for r in reps:
+            r["range_deg"] = None if r.get("timing_only") else round(r["top"] - r["bottom"],1)
+            r["bottom"] = r["top"] = None
+        metrics.update(bottom_flex=None,top_flex=None,coverage=None)
+        coverage = None
     coach = report_builder.build(metrics)
     return {
         "analysis_id": uuid.uuid4().hex,
@@ -259,7 +269,7 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
             "shoulder_swing": metrics["shoulder_swing"],
             "head_angle": metrics["head_angle"],
             "hand_vertical_ratio": round(vertical_ratio, 2),
-            "reference": None if fly else {"bottom_max": 15, "top_min": 130, "rom": REFERENCE_ROM},
+            "reference": None if fly or action in classify_module.PRESS else {"bottom_max": 15, "top_min": 130, "rom": REFERENCE_ROM},
         },
         "report": coach,
         "detected": detected,

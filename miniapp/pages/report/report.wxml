@@ -6,10 +6,10 @@
   <text class="small">{{dateText}}　·　{{seconds}} 秒 · {{reps}} 次动作</text>
 
   <view class="card dark" >
-    <view class="cue-head">⚑　下一组，专注这一点</view>
+    <view class="cue-head">{{press ? "本组节奏" : "⚑　下一组，专注这一点"}}</view>
     <view class="h1">{{cue || r.final || "这组表现"}}</view>
     <view class="p">{{cueBody}}</view>
-    <view class="lime" style="margin-top:28rpx" bindtap="showDemo">▷ 看动作示范 ›</view>
+    <view wx:if="{{!press}}" class="lime" style="margin-top:28rpx" bindtap="showDemo">▷ 看动作示范 ›</view>
   </view>
 
   <block wx:if="{{cycles.length}}">
@@ -24,7 +24,8 @@
     <view class="card rep-list">
       <view class="rep {{activeCycle === index ? 'playing' : ''}}" wx:for="{{cycles}}" wx:key="number" data-i="{{index}}" bindtap="replay">
         <view class="row"><text class="h3">第 {{item.number}} 次</text><text class="on">{{clip ? '▷ ' : ''}}{{item.span}}</text></view>
-        <view class="small">发力 {{item.up_s}} 秒 · 回放 {{item.down_s}} 秒</view>
+        <view class="small"><block wx:if="{{item.lower_first}}">下放 {{item.down_s}} 秒 · {{effort}} {{item.up_s}} 秒</block><block wx:else>{{effort}} {{item.up_s}} 秒 · 回放 {{item.down_s}} 秒</block></view>
+        <view class="small" wx:if="{{press && item.range_deg != null}}">二维肘角变化 {{item.range_deg}}°</view>
         <view class="small" wx:if="{{isRow}}">峰值屈肘 {{item.top}}° · 躯干摆幅 {{item.torso === null ? '待确认' : item.torso+'°'}}</view>
         <view wx:if="{{item.label}}" class="attention">关注 · {{item.label}}</view>
       </view>
@@ -61,7 +62,8 @@
 
 <view class="footer fixed-bottom" wx:if="{{r && !demo}}">
   <view wx:if="{{canCompare}}" class="btn soft" bindtap="goCompare">和上次对比</view>
-  <view class="btn" bindtap="goChallenge">设为下次挑战</view>
+  <navigator wx:if="{{press}}" open-type="reLaunch" class="btn" url="/pages/records/records">查看训练记录</navigator>
+  <view wx:else class="btn" bindtap="goChallenge">设为下次挑战</view>
 </view><view class="body" wx:if="{{demo}}">
   <view class="h1">{{r.action_name}}</view>
   <view class="small">动作示范 · 循环播放</view>

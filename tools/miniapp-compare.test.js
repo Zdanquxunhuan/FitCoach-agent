@@ -1,7 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const store = new Map();
-const app = {getApiBase:()=>"http://127.0.0.1:8100"};
+const app = {
+  getApiBase:()=>"http://127.0.0.1:8100",
+  resolveApiBase:()=>Promise.resolve("http://127.0.0.1:8100"),
+};
 global.getApp = () => app;
 global.wx = {
   getStorageSync:key => store.get(key),
@@ -78,4 +81,15 @@ test("failed request shows retry, incomplete expired records reject instead of h
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(p.data.result);
   assert.equal(p.data.error,"");
+});
+
+test("all eight actions can be selected, including extension movements", () => {
+  const p = setup();
+  assert.equal(p.data.actions.length,8);
+  for (const key of ["dip","pushdown","bench_press","row"]) {
+    const i = p.data.actions.findIndex(item => item.key === key);
+    p.pickAction({detail:{value:String(i)}});
+    assert.equal(p.data.action,key);
+    assert.equal(p.data.actionIndex,i);
+  }
 });
