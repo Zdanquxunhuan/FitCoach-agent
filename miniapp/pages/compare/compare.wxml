@@ -46,22 +46,10 @@
 
     <view class="card">
       <view class="on" wx:if="{{!result.simple.blocked}}">▤　{{result.counts.improved}} 项有进步</view>
-      <view class="h1" style="font-size:46rpx;margin-top:12rpx">{{result.simple.lead}}</view>
+      <view class="h1" style="font-size:46rpx;margin-top:12rpx">{{evidence.headline || result.simple.lead}}</view>
 
-      <view class="pair" wx:if="{{!result.simple.blocked && result.keyframes.before.peak && result.keyframes.after.peak}}">
-        <view class="frame">
-          <text class="cap-t">上次 · {{dates[0]}}</text>
-          <canvas type="2d" id="kfA" class="kf-mini"></canvas>
-          <text class="cap-b">{{beforeLabel}}</text>
-        </view>
-        <view class="frame">
-          <text class="cap-t">本次 · {{dates[1]}}</text>
-          <canvas type="2d" id="kfB" class="kf-mini"></canvas>
-          <text class="cap-b">{{afterLabel}}</text>
-        </view>
-      </view>
-
-      <view class="note" wx:if="{{!result.simple.blocked && result.keyframes.before.peak && result.keyframes.after.peak}}">关键帧 · 姿势示意图</view>
+      <view class="small">{{dates[0]}} → {{dates[1]}}</view>
+      <frame-evidence wx:if="{{evidence}}" model="{{evidence}}"/>
     </view>
 
     <block wx:if="{{!result.simple.blocked}}">

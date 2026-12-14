@@ -22,8 +22,10 @@ function save(data, time = Date.now()) {
   if (items.some(x => x.id === id)) return items;
   items.unshift({ id, action: data.action, name: data.report.action_name, date: stamp(time),
     seconds: Math.round((data.video || {}).duration_s || 0), reps: data.rep_count });
-  wx.setStorageSync("analysis_" + id, data);
+  const {evidence, ...report} = data;
+  wx.setStorageSync("analysis_" + id, report);
   wx.setStorageSync(listKey, items);
+  require("./evidence").cache(id, evidence, items);
   return items;
 }
 

@@ -24,6 +24,7 @@ from fastapi.responses import FileResponse
 
 from .pose import Pose
 from .cycles import segment
+from .evidence import optional_evidence
 from . import classify as classify_module
 from . import compare as compare_module
 from . import report as report_builder
@@ -110,6 +111,7 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
             rows.append(
                 {
                     "idx": len(rows),
+                    "frame": index - 1,
                     "signed": float(np.degrees(np.arctan2(shoulder_mid[0]-hip_mid[0], max(1, hip_mid[1]-shoulder_mid[1])))),
                     "hips": min(vis[L_HIP], vis[R_HIP]),
                     "t": last_ms / 1000,
@@ -262,6 +264,7 @@ def analyze(path: str, action: str, model: str = MODEL) -> dict[str, Any]:
         "report": coach,
         "detected": detected,
         "keyframes": keyframes,
+        "evidence": optional_evidence(path, rows, side_key, reps),
         "timing_ms": {"pose": round(pose_ms), "total": round((time.perf_counter() - t_start) * 1000)},
     }
 
@@ -356,10 +359,11 @@ async def create_analysis(file: UploadFile = File(...), action: str = Form("auto
             flush=True,
         )
         result["video"]["bytes"] = size
-        ANALYSES[result["analysis_id"]] = (time.time(), result)
+        result["video"]["md5"] = digest
+        cached = {k:v for k,v in result.items() if k != "evidence"}
+        ANALYSES[result["analysis_id"]] = (time.time(), cached)
         if len(ANALYSES) > 40:
             ANALYSES.pop(next(iter(ANALYSES)))
-        result["video"]["md5"] = digest
         return result
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)

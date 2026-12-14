@@ -1,3 +1,4 @@
+const evidence = require("../../utils/evidence");
 const app = getApp();
 const COMPRESS = { bitrate: 420, fps: 18, resolution: 0.38 };
 const history = require("../../utils/history");
@@ -78,12 +79,10 @@ Page({
     const result = challenge.result || null;
     const baseline = history.get(challenge.baselineId);
     const legacy = !baseline || !baseline.engine || baseline.engine.version === "0.2.0";
-    this.setData({challenge,result,legacy}, () => {
-      if (this.data.review && result) this.drawFrames();
-    });
+    this.setData({challenge,result,legacy,
+      evidence:this.data.review ? evidence.load([challenge.baselineId,challenge.lastCompared],
+        result, ["起始","最近"]) : null});
   },
-
-  drawFrames: require("../../utils/frames"),
 
   filter(e) {
     this.setData({done:e.currentTarget.dataset.done === "1"});
