@@ -1,11 +1,10 @@
 # 微信开发者工具 · 单组复盘
 
-在仓库根目录打开 PowerShell，按 [本机分析配置](first-video-vlm.md) 配好 FFmpeg、ffprobe 和百炼工作空间、密钥。只处理自己的可信视频。
+按 [本机分析配置](first-video-vlm.md) 配好 Python 3.10+、FFmpeg、ffprobe 和模型密钥。只处理自己的可信视频。
 
-```powershell
-python -m pip install fastapi uvicorn python-multipart
-python tools/review_api.py
-```
+双击仓库根目录的 `start-fitcoach.cmd`。新版复盘在独立的 8101 窗口运行，旧版有姿态模型时仍会启动 8100。只启动新版可运行 `.\start-fitcoach.cmd review`。原有 full、rtm、test 参数不启动新版。
+
+首次运行若缺少 Web 依赖，脚本会用 pip 安装到 `.spike/review-lib`，需要网络。保留 8101 窗口，访问 http://127.0.0.1:8101/healthz 看到 fitcoach-review 即表示本地服务已启动。健康检查不会调用模型或验证余额。若此前手动启动了没有健康检查的旧版 8101，请先在旧窗口按 Ctrl+C 停止，再双击。
 
 微信开发者工具打开 miniapp，在本地设置中允许调试时不校验合法域名。选择视频，预览后可输入动作名。点击确认会将视频发到 127.0.0.1:8101，服务在本地抽帧并删除临时片段，然后调用配置的模型一次。模型请求可能计费。超时后不自动重发。仅支持本机开发调试，不能在普通真机上使用该回环地址。请勿把此服务暴露到公网。
 

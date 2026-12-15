@@ -15,6 +15,11 @@ app = FastAPI(docs_url=None, redoc_url=None)
 busy = Lock()
 
 
+@app.get('/healthz')
+def health():
+    return {'service': 'fitcoach-review', 'ok': True}
+
+
 def check_duration(path):
     probe = subprocess.check_output([
         'ffprobe', '-v', 'error', '-protocol_whitelist', 'file', '-f', 'mov',
