@@ -1,9 +1,11 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title FitCoach - Local analysis service
+title FitCoach - Legacy analysis 8100
 set "PYTHON=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
 set "PYTHONDONTWRITEBYTECODE=1"
+if /i "%~1"=="review" goto review
+if "%~1"=="" start "FitCoach - Review 8101" "%ComSpec%" /d /c start-fitcoach.cmd review
 set "PYTHONPATH=%CD%\.spike\fitcoach-lib;%CD%\.spike\ort;%CD%\.spike\rtm-lib"
 if /i "%~1"=="test" goto testvideos
 set "FITCOACH_MODEL=%CD%\.spike\models\pose_landmarker_lite.task"
@@ -12,6 +14,7 @@ if "%~1"=="" if exist "%CD%\.spike\ort\onnxruntime" if exist "%CD%\.spike\rtm-li
 if /i "%~1"=="full" set "FITCOACH_MODEL=%CD%\.spike\models\full-v1.task"
 if /i "%~1"=="rtm" set "FITCOACH_MODEL=%CD%\.spike\models\rtmpose-m.onnx"
 if not exist "%FITCOACH_MODEL%" (
+  if "%~1"=="" exit /b 0
   echo Cannot find "%FITCOACH_MODEL%"
   pause
   exit /b 1
@@ -35,3 +38,23 @@ exit /b %errorlevel%
 :testvideos
 "%PYTHON%" -B -m tools.test_classify
 exit /b %errorlevel%
+
+:review
+title FitCoach - Review 8101
+set "PYTHONPATH=%CD%\.spike\review-lib;%CD%\.spike\fitcoach-lib"
+if exist "%PYTHON%" (
+  "%PYTHON%" tools\start_review.py
+) else (
+  where py.exe >nul 2>&1
+  if errorlevel 1 (
+    python tools\start_review.py
+  ) else (
+    py -3 tools\start_review.py
+  )
+)
+if errorlevel 1 (
+  echo Review startup failed. Check the messages above and docs\miniapp-review.md.
+  pause
+  exit /b 1
+)
+exit /b 0
