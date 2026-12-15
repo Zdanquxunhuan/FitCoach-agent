@@ -43,6 +43,9 @@ def review(video: UploadFile = File(...), hint: str = Form(''), x_review: str = 
     try:
         try:
             hint = vlm.normalize_hint(hint)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        try:
             with tempfile.TemporaryDirectory() as folder:
                 path = Path(folder) / 'clip.mp4'
                 raw = video.file.read(64 * 1024**2 + 1)
@@ -51,8 +54,16 @@ def review(video: UploadFile = File(...), hint: str = Form(''), x_review: str = 
                 path.write_bytes(raw)
                 check_duration(path)
                 frames = vlm.sample(path, 3)
-        except (OSError, subprocess.SubprocessError, ValueError, InvalidOperation, LookupError):
-            raise HTTPException(422, '请检查动作名称，使用可播放的 MP4 或 MOV 短片，并确认已安装 FFmpeg。')
+        except subprocess.CalledProcessError as exc:
+            if exc.cmd[0] == 'ffmpeg':
+                raise HTTPException(500, 'FFmpeg 抽帧失败，请查看 8101 控制台的解码或参数错误。尚未调用模型。') from exc
+            raise HTTPException(422, 'ffprobe 无法读取视频，请确认是可播放的 MP4 或 MOV。') from exc
+        except subprocess.TimeoutExpired as exc:
+            raise HTTPException(504, '读取视频时长超时，尚未调用模型。') from exc
+        except OSError as exc:
+            raise HTTPException(500, '本机视频处理失败，请检查 FFmpeg、ffprobe 和临时目录权限。') from exc
+        except (ValueError, InvalidOperation, LookupError) as exc:
+            raise HTTPException(422, '无法核对视频时长或帧时间戳，请换一段完整的 MP4 或 MOV。') from exc
 
         try:
             answer, _, _ = vlm.analyze(vlm.payload(frames, action_hint=hint))
