@@ -113,7 +113,10 @@ class ReportTest(unittest.TestCase):
                              [app.data_uri(raw) for _, raw in self.frames.values()])
             report, = Path(folder).glob('*/report.html')
             self.assertIn('AI 估计 · 2 次', report.read_text(encoding='utf-8'))
-            self.assertIn('total_tokens', report.with_name('result.json').read_text(encoding='utf-8'))
+            result = json.loads(report.with_name('result.json').read_text(encoding='utf-8'))
+            self.assertEqual(result['record']['usage']['total_tokens'], 12)
+            self.assertEqual(result['record']['promptVersion'], app.PROMPT_VERSION)
+            self.assertEqual(result['record']['reasoningEffort'], json.loads(body).get('reasoning_effort'))
 
     def test_truncated_response_does_not_retry(self):
         with patch.dict(os.environ, DEEPSEEK_API_KEY='unit-test', DASHSCOPE_API_KEY='unit-test'), patch.object(app.request, 'build_opener') as opener:
@@ -146,3 +149,29 @@ class ReportTest(unittest.TestCase):
             body = json.loads(app.payload(self.frames))
             self.assertIs(body['enable_thinking'], True)
             self.assertNotIn('thinking', body)
+            self.assertEqual(body['reasoning_effort'], 'low')
+
+    def test_official_api_does_not_receive_bailian_parameters(self):
+        with patch.object(app, 'WORKSPACE', None):
+            body = json.loads(app.payload(self.frames))
+            self.assertNotIn('enable_thinking', body)
+            self.assertNotIn('reasoning_effort', body)
+            self.assertEqual(body['thinking'], {'type': 'disabled'})
+
+    def test_card_prompts_keep_schema(self):
+        for compact in (False, True):
+            body = json.loads(app.payload(self.frames, compact=compact))
+            prompt = body['messages'][0]['content'][0]['text']
+            self.assertEqual(prompt, app.COMPACT_PROMPT if compact else app.PROMPT)
+            for key in (*self.answer, *self.issue(1), 'frameId', 'caption', 'goal'):
+                self.assertIn(key, prompt)
+            self.assertNotIn('坐姿划船', prompt)
+
+    def test_compact_is_opt_in_and_keeps_images(self):
+        full = json.loads(app.payload(self.frames))
+        short = json.loads(app.payload(self.frames, compact=True))
+        self.assertEqual(full['messages'][0]['content'][0]['text'], app.PROMPT)
+        self.assertLess(len(app.COMPACT_PROMPT), len(app.PROMPT))
+        for body in (full, short):
+            body['messages'][0]['content'].pop(0)
+        self.assertEqual(full, short)
