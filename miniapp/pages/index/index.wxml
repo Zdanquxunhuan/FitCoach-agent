@@ -12,8 +12,8 @@
     </view>
   </view>
   <view wx:else class="card">
-    <video src="{{path}}" style="width:100%;height:440rpx;border-radius:24rpx" object-fit="contain"/>
-    <view class="row"><text class="small">本地预览 · {{duration}} 秒</text><view class="link" wx:if="{{!busy}}" bindtap="pick">换一段</view></view>
+    <video src="{{path}}" data-path="{{path}}" bindloadedmetadata="metadata" style="width:100%;height:440rpx;border-radius:24rpx" object-fit="contain"/>
+    <view class="row"><text class="small">本地预览 · {{duration ? duration + ' 秒' : '提交后由本机校验时长'}}</text><view class="link" wx:if="{{!busy}}" bindtap="pick">换一段</view></view>
     <view class="h2">你在练什么动作？<text class="small">（选填）</text></view>
     <input maxlength="60" disabled="{{busy}}" value="{{hint}}" bindinput="change" placeholder="例如双杠臂屈伸，留空由 AI 识别" style="padding:24rpx;background:#eff7f4;border-radius:20rpx;font-size:28rpx"/>
     <view class="note">确认后，视频交由本机服务抽帧，画面和动作名将发给配置的云端模型。报告和截图保存在本机。</view>
