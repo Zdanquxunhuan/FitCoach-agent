@@ -85,7 +85,7 @@ def sample(video, fps):
     vf = f"select='{select}',scale='min(960,iw)':'min(960,ih)':force_original_aspect_ratio=decrease"
     with tempfile.TemporaryDirectory() as folder:
         subprocess.run(['ffmpeg', '-protocol_whitelist', 'file', '-v', 'error', '-i', path, '-map', '0:v:0',
-                        '-vf', vf, '-vsync', '0', '-q:v', '3',
+                        '-vf', vf, '-fps_mode', 'passthrough', '-q:v', '3',
                         str(Path(folder)/'%04d.jpg')], check=True)
         images = sorted(Path(folder).glob('*.jpg'))
         if len(images) != len(indices):
