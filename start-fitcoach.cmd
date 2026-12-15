@@ -1,20 +1,27 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title FitCoach - Legacy analysis 8100
 set "PYTHON=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
 set "PYTHONDONTWRITEBYTECODE=1"
+if "%~1"=="" goto review
 if /i "%~1"=="review" goto review
-if "%~1"=="" start "FitCoach - Review 8101" "%ComSpec%" /d /c start-fitcoach.cmd review
+if /i "%~1"=="legacy" goto legacy
+if /i "%~1"=="full" goto legacy
+if /i "%~1"=="rtm" goto legacy
+if /i "%~1"=="test" goto legacy
+echo Usage: start-fitcoach.cmd [review ^| legacy ^| full ^| rtm ^| test]
+exit /b 2
+
+:legacy
+title FitCoach - Legacy analysis 8100
 set "PYTHONPATH=%CD%\.spike\fitcoach-lib;%CD%\.spike\ort;%CD%\.spike\rtm-lib"
 if /i "%~1"=="test" goto testvideos
 set "FITCOACH_MODEL=%CD%\.spike\models\pose_landmarker_lite.task"
 if not exist "%FITCOACH_MODEL%" set "FITCOACH_MODEL=%CD%\analysis\pose_landmarker_lite.task"
-if "%~1"=="" if exist "%CD%\.spike\ort\onnxruntime" if exist "%CD%\.spike\rtm-lib\rtmlib" if exist "%CD%\.spike\models\yolox-tiny.onnx" if exist "%CD%\.spike\models\rtmpose-m.onnx" set "FITCOACH_MODEL=%CD%\.spike\models\rtmpose-m.onnx"
+if /i "%~1"=="legacy" if exist "%CD%\.spike\ort\onnxruntime" if exist "%CD%\.spike\rtm-lib\rtmlib" if exist "%CD%\.spike\models\yolox-tiny.onnx" if exist "%CD%\.spike\models\rtmpose-m.onnx" set "FITCOACH_MODEL=%CD%\.spike\models\rtmpose-m.onnx"
 if /i "%~1"=="full" set "FITCOACH_MODEL=%CD%\.spike\models\full-v1.task"
 if /i "%~1"=="rtm" set "FITCOACH_MODEL=%CD%\.spike\models\rtmpose-m.onnx"
 if not exist "%FITCOACH_MODEL%" (
-  if "%~1"=="" exit /b 0
   echo Cannot find "%FITCOACH_MODEL%"
   pause
   exit /b 1
@@ -41,6 +48,8 @@ exit /b %errorlevel%
 
 :review
 title FitCoach - Review 8101
+echo Checking FitCoach Review on http://127.0.0.1:8101/healthz ...
+set "PYTHONUNBUFFERED=1"
 set "PYTHONPATH=%CD%\.spike\review-lib;%CD%\.spike\fitcoach-lib"
 if exist "%PYTHON%" (
   "%PYTHON%" tools\start_review.py

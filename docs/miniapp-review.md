@@ -2,7 +2,16 @@
 
 按 [本机分析配置](first-video-vlm.md) 配好 Python 3.10+、FFmpeg、ffprobe 和模型密钥。只处理自己的可信视频。
 
-双击仓库根目录的 `start-fitcoach.cmd`。新版复盘在独立的 8101 窗口运行，旧版有姿态模型时仍会启动 8100。只启动新版可运行 `.\start-fitcoach.cmd review`。原有 full、rtm、test 参数不启动新版。
+双击仓库根目录的 `start-fitcoach.cmd`，或在 IDEA 中不带参数运行。默认只启动新版复盘服务，日志和错误直接显示在当前窗口。看到 `Uvicorn running on http://127.0.0.1:8101` 后再提交视频。如果提示服务已运行，请保留原来的服务窗口。
+
+| PowerShell 命令 | 用途 |
+|---|---|
+| `.\start-fitcoach.cmd` 或 `.\start-fitcoach.cmd review` | 启动新版 8101，仅本机访问 |
+| `.\start-fitcoach.cmd legacy` | 按需启动旧版 8100，沿用原来的模型自动选择逻辑 |
+| `.\start-fitcoach.cmd full` 或 `.\start-fitcoach.cmd rtm` | 指定旧版模型启动 8100 |
+| `.\start-fitcoach.cmd test` | 运行旧版视频测试 |
+
+需要同时使用两版时，在另一个终端运行 legacy。旧版会监听局域网地址。
 
 首次运行若缺少 Web 依赖，脚本会用 pip 安装到 `.spike/review-lib`，需要网络。保留 8101 窗口，访问 http://127.0.0.1:8101/healthz 看到 fitcoach-review 即表示本地服务已启动。健康检查不会调用模型或验证余额。若此前手动启动了没有健康检查的旧版 8101，请先在旧窗口按 Ctrl+C 停止，再双击。
 
