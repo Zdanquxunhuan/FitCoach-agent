@@ -5,6 +5,7 @@ import shutil
 import socket
 import subprocess
 import sys
+from review_setup import configure
 from urllib import request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,6 +59,7 @@ def main():
     if missing:
         raise SystemExit('Add to PATH and restart: ' + ', '.join(missing))
     dependencies()
+    configure()
     print('Starting FitCoach Review at http://127.0.0.1:8101. Keep this window open.', flush=True)
     return subprocess.call([sys.executable, str(ROOT / 'tools' / 'review_api.py')], stdin=subprocess.DEVNULL)
 
