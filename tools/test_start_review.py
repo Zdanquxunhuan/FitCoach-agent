@@ -12,10 +12,12 @@ class StartupTests(unittest.TestCase):
         setup.assert_not_called()
 
     @patch('start_review.running', return_value=False)
-    @patch('start_review.shutil.which', return_value=None)
-    def test_missing_media_tools(self, which, running):
+    @patch('start_review.configure')
+    @patch('start_review.ensure_media', side_effect=SystemExit('ffmpeg, ffprobe'))
+    def test_missing_media_tools(self, media, configure, running):
         with self.assertRaisesRegex(SystemExit, 'ffmpeg, ffprobe'):
             launcher.main()
+        configure.assert_called_once()
 
     @patch('start_review.subprocess.run')
     def test_missing_dependency_installs_locally_and_rechecks(self, run):

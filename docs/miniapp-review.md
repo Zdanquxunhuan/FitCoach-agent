@@ -1,10 +1,18 @@
 # 微信开发者工具 · 单组复盘
 
-准备 Python 3.10+、FFmpeg 和 ffprobe。只处理自己的可信视频。
+准备 Python 3.10+。在 Windows 10 x64 上，双击根目录的 `start-fitcoach.cmd` 即可。只处理自己的可信视频。
 
-首次使用请在 Windows 文件资源管理器中双击 `start-fitcoach.cmd`。首次出现 `Paste Bailian API Key` 时，粘贴对应北京工作空间的百炼密钥，按回车。输入不会显示。脚本把密钥以明文保存在本机 `.spike/bailian.key`，不要分享该目录。以后可以直接双击或在 IDEA 运行。环境变量 `DASHSCOPE_API_KEY` 优先于文件，配置后无需输入。
+首次没有配置时，启动器会创建根目录的 `.env` 并打开记事本。填好下面两项，保存并关闭记事本。以后直接双击启动。也可在 IDEA 的运行配置中设置同名的两个环境变量。
 
-初次启动从 `config/bailian.workspace` 复制工作空间 ID 到 `.spike/bailian.workspace`。已有本地工作空间优先。若已有 DeepSeek 官方密钥且没有本地工作空间，仍使用官方接口。要切换到百炼，可手动复制工作空间文件到 `.spike` 后重启。详见[本机分析配置](first-video-vlm.md)。
+```dotenv
+FITCOACH_PROVIDER=bailian
+DEEPSEEK_API_KEY=
+```
+
+- 通过百炼调用 DeepSeek 时保留 `bailian`，填对应北京工作空间的百炼密钥。默认工作空间来自 `config/bailian.workspace`，已有 `.spike/bailian.workspace` 优先。
+- 使用 DeepSeek 官方密钥时改成 `deepseek`。两项需在同一处配置。优先使用带 FITCOACH_PROVIDER 的进程环境变量，其次读取 .env。未设置这两种配置时沿用旧版密钥文件或环境变量。若已使用旧版配置，可复制 .env.example 为 .env 主动切换。改动后重启服务。
+- .env 为明文文件，已由 Git 忽略。不要提交或分享。不要在 .env.example 里填写密钥。
+- Windows x64 找不到 FFmpeg 时，会下载 Gyan FFmpeg 9.1 Essentials，校验 SHA256 后仅提取两个程序到 `.spike/ffmpeg-bin`，不修改系统 PATH。若下载失败也可自行把 ffmpeg.exe 和 ffprobe.exe 放到该目录。
 
 双击仓库根目录的 `start-fitcoach.cmd`，或在 IDEA 中不带参数运行。默认只启动新版复盘服务，日志和错误直接显示在当前窗口。看到 `Uvicorn running on http://127.0.0.1:8101` 后再提交视频。如果提示服务已运行，请保留原来的服务窗口。
 

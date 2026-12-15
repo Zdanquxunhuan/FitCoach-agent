@@ -98,8 +98,22 @@ def data_uri(raw):
     return 'data:image/jpeg;base64,' + base64.b64encode(raw).decode('ascii')
 
 
+if __package__:
+    from .review_setup import settings
+else:
+    from review_setup import settings
+
+CONFIG = settings()
+
+
 def workspace():
+    if CONFIG and CONFIG[0] == 'deepseek':
+        return None
     config = Path(__file__).resolve().parents[1] / '.spike' / 'bailian.workspace'
+    if CONFIG and not config.is_file():
+        config = Path(__file__).resolve().parents[1] / "config/bailian.workspace"
+        if not config.is_file():
+            raise ValueError("Missing config/bailian.workspace")
     if not config.is_file():
         return None
     name = config.read_text(encoding='utf-8-sig').strip()
@@ -155,6 +169,8 @@ class NoRedirect(request.HTTPRedirectHandler):
 
 
 def load_key():
+    if CONFIG:
+        return CONFIG[1]
     key = os.getenv('DASHSCOPE_API_KEY' if WORKSPACE else 'DEEPSEEK_API_KEY')
     local_key = Path(__file__).resolve().parents[1] / '.spike' / ('bailian.key' if WORKSPACE else 'deepseek.key')
     if not key and local_key.is_file():

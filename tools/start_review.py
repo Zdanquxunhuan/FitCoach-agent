@@ -1,7 +1,7 @@
 """Start the local review service without changing the legacy Python environment."""
 import json
 from pathlib import Path
-import shutil
+from review_media import ensure_media
 import socket
 import subprocess
 import sys
@@ -55,11 +55,9 @@ def main():
         return 0
     if sys.version_info < (3, 10):
         raise SystemExit('FitCoach Review requires Python 3.10 or newer.')
-    missing = [tool for tool in ('ffmpeg', 'ffprobe') if not shutil.which(tool)]
-    if missing:
-        raise SystemExit('Add to PATH and restart: ' + ', '.join(missing))
-    dependencies()
     configure()
+    ensure_media(ROOT)
+    dependencies()
     print('Starting FitCoach Review at http://127.0.0.1:8101. Keep this window open.', flush=True)
     return subprocess.call([sys.executable, str(ROOT / 'tools' / 'review_api.py')], stdin=subprocess.DEVNULL)
 

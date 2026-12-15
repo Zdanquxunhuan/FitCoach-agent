@@ -126,6 +126,7 @@ class ReportTest(unittest.TestCase):
                 app.analyze(app.payload(self.frames))
             send.assert_called_once()
 
+    @patch.object(app, 'CONFIG', None)
     def test_local_key_and_env_override(self):
         with patch.object(app, 'WORKSPACE', None), tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, DEEPSEEK_API_KEY=''), \
                 patch.object(app, '__file__', str(Path(folder)/'tools'/'fitcoach_vlm.py')):
@@ -143,6 +144,7 @@ class ReportTest(unittest.TestCase):
             api.assert_called_once_with('models')
             sample.assert_not_called()
 
+    @patch.object(app, 'CONFIG', None)
     def test_bailian_credentials_are_separate(self):
         with patch.object(app, 'WORKSPACE', 'ws-test'), patch.dict(os.environ, DEEPSEEK_API_KEY='official', DASHSCOPE_API_KEY='cloud'):
             self.assertEqual(app.load_key(), 'cloud')
