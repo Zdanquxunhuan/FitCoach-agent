@@ -1,0 +1,56 @@
+<template name="photos">
+  <view class="photos">
+    <view wx:for="{{photos}}" wx:key="frameId" class="shot">
+      <image src="{{item.src}}" mode="widthFix" bindtap="zoom" data-src="{{item.src}}"/>
+      <view>{{item.caption}}</view><text class="small">{{item.time}} 秒</text>
+    </view>
+  </view>
+</template>
+<view class="body" wx:if="{{ready}}">
+  <view class="intro">
+    <text class="pill">{{label}}</text>
+    <view class="h1">{{title}}</view>
+    <view wx:if="{{summary}}">{{summary}}</view>
+    <view wx:if="{{hint}}" class="verify">
+      <view class="small">填写的动作 · {{hint}}</view>
+      <view class="strong">{{verdict}}</view>{{reason}}
+      <view wx:if="{{checks.length}}" class="fold" bindtap="toggle" data-key="check">核对画面 <text>{{opened.check?'收起':'展开'}}</text></view>
+      <template wx:if="{{opened.check}}" is="photos" data="{{photos:checks}}"/>
+    </view>
+  </view>
+  <view class="error" wx:if="{{temporary}}">本机空间不足或保存失败，本次报告仅临时可见。</view>
+  <view class="advice" wx:if="{{blocked}}">请返回修改动作名或换一段清晰的视频。再次提交会重新分析。</view>
+  <view class="note" wx:elif="{{!good.length && !issues.length}}">这段画面没有可核对的反馈卡片。</view>
+  <view class="h2" wx:if="{{good.length}}">值得保持</view>
+  <view class="card" wx:for="{{good}}" wx:key="title">
+    <view class="fold" bindtap="toggle" data-key="h{{index}}">✓　{{item.title}}<text>{{opened['h'+index]?'收起':'展开'}}</text></view>
+    <template wx:if="{{opened['h'+index]}}" is="photos" data="{{photos:item.photos}}"/>
+  </view>
+  <view class="h2" wx:if="{{issues.length}}">需要改进</view>
+  <view class="card" wx:for="{{issues}}" wx:key="id">
+    <text class="priority">{{item.level}}</text>
+    <view class="fold" bindtap="toggle" data-key="i{{index}}">{{item.title}}<text>{{opened['i'+index]?'收起':'展开'}}</text></view>
+    <block wx:if="{{opened['i'+index]}}">
+      {{item.description}}
+      <template is="photos" data="{{photos:item.photos}}"/>
+      <view class="advice"><view class="strong">下一组试试</view>{{item.suggestion}}</view>
+      <view class="fold" bindtap="toggle" data-key="g{{index}}">示范重点与挑战目标<text>{{opened['g'+index]?'收起':'展开'}}</text></view>
+      <block wx:if="{{opened['g'+index]}}">{{item.demoFocus}}<view class="strong">{{item.challenge.title}}</view>{{item.challenge.goal}}</block>
+    </block>
+  </view>
+  <view wx:if="{{question}}" class="advice">{{question}}</view>
+  <view class="card">
+    <view class="fold" bindtap="toggle" data-key="more">识别依据与画面局限<text>{{opened.more?'收起':'展开'}}</text></view>
+    <block wx:if="{{opened.more}}">
+      <view wx:if="{{basis}}">{{basis}}</view><view class="small">{{limitation}}</view>
+      <view wx:if="{{reps.length || parts.length}}" class="fold" bindtap="toggle" data-key="count">计数依据<text>{{opened.count?'收起':'展开'}}</text></view>
+      <block wx:if="{{opened.count}}">
+        <view wx:for="{{reps}}" wx:key="index">第 {{index+1}} 个可见往返<template is="photos" data="{{photos:item}}"/></view>
+        <view wx:for="{{parts}}" wx:key="text">{{item.text}}<template is="photos" data="{{photos:item.photos}}"/></view>
+      </block>
+    </block>
+  </view>
+  <button class="btn" bindtap="back">返回</button>
+  <view wx:if="{{enlarged}}" class="overlay" bindtap="close"><image mode="aspectFit" src="{{enlarged}}"/></view>
+</view>
+<view wx:else class="error">报告不存在或本机文件已清理，请返回训练记录。</view>
