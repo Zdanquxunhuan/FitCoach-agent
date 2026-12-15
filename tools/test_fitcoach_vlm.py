@@ -79,3 +79,20 @@ class ReportTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 app.analyze(app.payload(self.frames))
             send.assert_called_once()
+
+    def test_local_key_and_env_override(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, DEEPSEEK_API_KEY=''), \
+                patch.object(app, '__file__', str(Path(folder)/'tools'/'fitcoach_vlm.py')):
+            private = Path(folder)/'.spike'
+            private.mkdir()
+            (private/'deepseek.key').write_text('test-local\n', encoding='utf-8-sig')
+            self.assertEqual(app.load_key(), 'test-local')
+            os.environ['DEEPSEEK_API_KEY'] = 'test-env'
+            self.assertEqual(app.load_key(), 'test-env')
+
+    def test_check_only(self):
+        with patch('sys.argv', ['app', '--check-key']), patch.object(app, 'sample') as sample, \
+                patch.object(app, 'call_api', return_value={'data': [{'id': 'test'}]}) as api:
+            app.main()
+            api.assert_called_once_with('models')
+            sample.assert_not_called()

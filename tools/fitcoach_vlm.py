@@ -81,17 +81,29 @@ class NoRedirect(request.HTTPRedirectHandler):
         return None
 
 
-def analyze(body):
+def load_key():
     key = os.getenv('DEEPSEEK_API_KEY')
+    local_key = Path(__file__).resolve().parents[1] / '.spike' / 'deepseek.key'
+    if not key and local_key.is_file():
+        key = local_key.read_text(encoding='utf-8-sig').strip()
     if not key and sys.stdin.isatty():
         from getpass import getpass
         key = getpass('DeepSeek API Key (hidden): ').strip()
     if not key:
         raise ValueError('请在本机设置 DEEPSEEK_API_KEY，未发送图片')
-    req = request.Request('https://api.deepseek.com/chat/completions', data=body,
+    return key
+
+
+def call_api(path, body=None):
+    key = load_key()
+    req = request.Request('https://api.deepseek.com/' + path, data=body,
                           headers={'Content-Type': 'application/json', 'Authorization': 'Bearer '+key})
     with request.build_opener(NoRedirect).open(req, timeout=120) as response:
-        obj = json.load(response)
+        return json.load(response)
+
+
+def analyze(body):
+    obj = call_api('chat/completions', body)
     choice = obj['choices'][0]
     if choice.get('finish_reason') != 'stop':
         raise ValueError('模型未正常完成，未生成报告')
@@ -180,11 +192,20 @@ summary{{cursor:pointer;font-weight:bold}}</style><main>
 
 def main():
     parser = argparse.ArgumentParser(description='本机单视频复盘。默认仅检查采样，不联网。')
-    parser.add_argument('video', type=Path)
+    parser.add_argument('video', type=Path, nargs='?')
+    parser.add_argument('--check-key', action='store_true', help='只检查 DeepSeek 认证，不读取或上传视频')
     parser.add_argument('--fps', type=int, choices=(3, 6), default=3)
     parser.add_argument('--send', action='store_true', help='授权向 DeepSeek 发送抽帧并保存含原图的本地报告')
     parser.add_argument('--out', type=Path, default=Path.home()/'FitCoach'/'reports')
     args = parser.parse_args()
+    if args.check_key:
+        if args.video or args.send:
+            parser.error('--check-key 请单独使用')
+        models = call_api('models')
+        print('认证成功。可见模型：', ', '.join(m['id'] for m in models['data']))
+        return
+    if args.video is None:
+        parser.error('请提供视频路径')
     frames = sample(args.video, args.fps)
     body = payload(frames)
     info = f'deepseek-flash · {args.fps} 帧/秒 · {len(frames)} 张 · {len(body)} 字节'
@@ -211,6 +232,8 @@ if __name__ == '__main__':
     try:
         main()
     except error.HTTPError as exc:
+        if exc.code == 401:
+            sys.exit('DeepSeek HTTP 401 认证失败，请检查密钥与服务地址是否匹配。')
         sys.exit(f'DeepSeek HTTP {exc.code}，请核对权限、余额和图片输入配置')
     except (OSError, subprocess.CalledProcessError, ValueError, KeyError, IndexError, TypeError, EOFError) as exc:
         sys.exit(f'分析失败 ({type(exc).__name__}) ' + (str(exc) if type(exc) is ValueError else
