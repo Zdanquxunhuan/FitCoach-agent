@@ -56,7 +56,7 @@ class ReportTest(unittest.TestCase):
     def test_one_request_and_report(self):
         response = dict(model='test', usage={'total_tokens':12}, choices=[
             dict(finish_reason='stop', message=dict(content=json.dumps(self.answer)))])
-        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, DEEPSEEK_API_KEY='unit-test'), \
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, DEEPSEEK_API_KEY='unit-test', DASHSCOPE_API_KEY='unit-test'), \
                 patch('sys.argv', ['app','private.mp4','--send','--out',folder]), \
                 patch.object(app, 'sample', return_value=self.frames), patch.object(app.request, 'build_opener') as opener:
             send = opener.return_value.open
@@ -73,7 +73,7 @@ class ReportTest(unittest.TestCase):
             self.assertIn('total_tokens', report.with_name('result.json').read_text(encoding='utf-8'))
 
     def test_truncated_response_does_not_retry(self):
-        with patch.dict(os.environ, DEEPSEEK_API_KEY='unit-test'), patch.object(app.request, 'build_opener') as opener:
+        with patch.dict(os.environ, DEEPSEEK_API_KEY='unit-test', DASHSCOPE_API_KEY='unit-test'), patch.object(app.request, 'build_opener') as opener:
             send = opener.return_value.open
             send.return_value = io.BytesIO(b'{"choices":[{"finish_reason":"length"}]}')
             with self.assertRaises(ValueError):
@@ -81,7 +81,7 @@ class ReportTest(unittest.TestCase):
             send.assert_called_once()
 
     def test_local_key_and_env_override(self):
-        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, DEEPSEEK_API_KEY=''), \
+        with patch.object(app, 'WORKSPACE', None), tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, DEEPSEEK_API_KEY=''), \
                 patch.object(app, '__file__', str(Path(folder)/'tools'/'fitcoach_vlm.py')):
             private = Path(folder)/'.spike'
             private.mkdir()
@@ -96,3 +96,10 @@ class ReportTest(unittest.TestCase):
             app.main()
             api.assert_called_once_with('models')
             sample.assert_not_called()
+
+    def test_bailian_credentials_are_separate(self):
+        with patch.object(app, 'WORKSPACE', 'ws-test'), patch.dict(os.environ, DEEPSEEK_API_KEY='official', DASHSCOPE_API_KEY='cloud'):
+            self.assertEqual(app.load_key(), 'cloud')
+            body = json.loads(app.payload(self.frames))
+            self.assertIs(body['enable_thinking'], True)
+            self.assertNotIn('thinking', body)
