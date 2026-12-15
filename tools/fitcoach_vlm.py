@@ -21,21 +21,28 @@ PROMPT = """你是 FitCoach 视频教练。以下是同一训练视频的有序�
 先划定实际训练区间，排除准备、卸力、松手、放回器械和整理物品。逐次检查是否在同一负荷下
 完成与其他次相同的去程和回程，回到相近起始姿态。首尾未完成的动作不得同时列为完整次数。
 只计算视频中可见的完整往返，不推测拍摄前后的次数。先写 reps 再写 count。
-输出前检查 evidence 必须恰好为两个不同往返的同一阶段，优先选择两次转折点；否则返回 []。
-逐次过程只放在 reps。为每次转折逐一比较前一张、候选张、后一张，选目标部位真正到达行程端点的图；
-后一张若仍沿去程移动，当前张就不是转折。同样检查返回是否充分，避免用回程中途代替起点姿势。
-仅当缺失信息会改变主要建议时才追问，否则 question 必须为 null。下一组建议限一句，优先讲清如何保持。
-所有下列字段都要返回。文本为中文字符串，无依据用 null，列表无内容用 []。
-action 动作名，basis 依据，count 整组完整往返估计次数或 null，
-reps 数组，每次用三个输入帧ID组成的数组表示起点、转折、返回。按时间排序。
-首尾残段另列 partial 数组，元素含 description 和 frameIds 数组。停顿不重复计数。
-不能覆盖整组时 count 为 null，仍可列可见的完整往返。
-observation 是一条最值得关注的可见变化或稳定表现。对比相同阶段、相同机位。
-evidence 是两张对照图的数组，每项含 frameId 和短 caption。没有可比图就用空数组，
-不强找问题。结合节奏、行程、躯干摆动、左右幅度、同步、停顿和轨迹选择一个重点。
-inference 是一条可能解释，nextSet 是一个有条件、可执行的建议。只在动作明确且证据充分时提供。
-不猜伤病、疲劳、肌肉激活、重量、具体角度或阶段秒数。只看到两次就只说这两次。
-limitation 说明缺失画面对结论的影响，question 最多一个影响反馈的问题。不要输出 HTML。"""
+为每次转折比较前后相邻帧，选真正接近行程端点的图。检查返回是否充分，不把回程中途当作起点姿势。
+输出以下全部字段。中文口语，短句，不写 HTML。未知用 null，列表无内容用 []。
+action 动作名，basis 一句可见依据，reps 按时间排列，每次是三个输入帧 ID 组成的数组，表示起点、转折、返回。
+count 视频中可确认的完整次数或 null，不能确认时仍可列可见的局部往返。停顿不重复计数。
+partial 首尾未完成的尝试数组，元素含 description 和 frameIds。单纯放回器械不算尝试。
+summary 总评 1～2 句，最多 45 字，不重复名称次数。先说最有用的发现。
+highlights 亮点数组，0～5 项，每项含 title 和 evidence。title 是一句直白的可见表现，最多 20 字。
+issues 改进项数组，0～6 项。每项只说一个问题，按优先级排列。每项必须含以下字段：
+id 本次唯一的简短英文标识，title 问题标题（最多 16 字），priority 整数 1 优先改善、2 建议改善、3 进阶优化，
+description 用 1～2 句讲清哪个阶段、哪里发生变化，suggestion 用 1～2 句说下一组怎么做，
+evidence 证据数组，demoFocus 示范应关注的部位和阶段（不提供网址），
+challenge 对象含 title 和 goal，目标要能从下次视频观察，不设虚构数字阈值。
+每个亮点和问题都要提供 1～3 张原图，evidence 的元素含 frameId 和 caption 短图注，按时间升序。
+跨次比较必须用不同次同一阶段的图，描述变化要有前后两图，不能拿单帧推断速度。
+可观察行程、躯干、左右同步、轨迹、节奏。不同点不要重复，证据不足就少写。绝不为凑数挑错。
+输出前逐条审查图注和标题。先确认画面中能直接看到什么，再区分正常活动和有证据的技术问题。
+身体相对移动的参照应是固定背景和支撑面，不可用移动中的器械做参照。不得仅凭姿态变化判定借力或错误。
+若机位无法区分两种解释、只有单次模糊迹象，写入 limitation，不列为问题或挑战。
+检查每一张图能否单独支持自己的图注。还在途中就写正在移动，不称已到端点。总评仅概括已核实条目。
+拍摄局限和正常收尾不能作为问题。没有明确问题时 issues 返回 []，在 summary 讲下一组可保持什么。
+动作未确认时只给可见观察，issues 为空。不猜伤病、疲劳、肌肉激活、重量、角度或精确时长。
+limitation 一句说明影响判断的画面局限。question 仅在缺失信息会改变核心建议时追问一句，否则 null。"""
 
 
 def sample(video, fps):
@@ -140,7 +147,7 @@ def validate(d, frames):
     if not isinstance(d, dict):
         raise ValueError('需要 JSON 对象')
     d = d.copy()
-    for field in ('action','basis','observation','inference','nextSet','question','limitation'):
+    for field in ('action','basis','summary','question','limitation'):
         if d[field] is not None and not isinstance(d[field], str):
             raise ValueError('字段类型错误 '+field)
     def ordered(ids):
@@ -161,14 +168,44 @@ def validate(d, frames):
         raise ValueError('残段格式错误')
     d['partial'] = [p for p in parts if isinstance(p, dict) and ordered(p.get('frameIds'))
                     and isinstance(p.get('description'), str)]
-    ev = d['evidence']
-    if not (isinstance(ev,list) and len(ev)==2 and d['observation']
-            and all(isinstance(e,dict) and isinstance(e.get('caption'),str) for e in ev)
-            and ordered([e.get('frameId') for e in ev])):
-        d.update(observation=None, evidence=[])
-        notes.append('缺少可核对的同阶段画面，未展示对比。')
-    if not d['evidence'] or not d['action'] or d['question']:
-        d.update(inference=None, nextSet=None)
+    def texts(obj, *fields):
+        return isinstance(obj, dict) and all(
+            isinstance(obj.get(k), str) and obj[k].strip() for k in fields)
+
+    def supported(card):
+        if not texts(card, 'title'):
+            return False
+        ev = card.get('evidence')
+        return (isinstance(ev, list) and 1 <= len(ev) <= 3
+                and all(texts(e, 'frameId', 'caption') for e in ev)
+                and ordered([e['frameId'] for e in ev]))
+
+    if not all(isinstance(d.get(k), list) for k in ('highlights', 'issues')):
+        raise ValueError('亮点和改进项必须是数组')
+    highlights = []
+    issues = []
+    titles = set()
+    ids = set()
+    for h in d['highlights']:
+        if supported(h) and h['title'].strip() not in titles:
+            highlights.append(h)
+            titles.add(h['title'].strip())
+    for item in d['issues']:
+        if not (d['action'] and supported(item)
+                and texts(item, 'id', 'description', 'suggestion', 'demoFocus')
+                and texts(item.get('challenge'), 'title', 'goal')
+                and type(item.get('priority')) is int and item['priority'] in (1, 2, 3)):
+            continue
+        if item['id'].strip() in ids or item['title'].strip() in titles:
+            continue
+        issues.append(item)
+        ids.add(item['id'].strip())
+        titles.add(item['title'].strip())
+    if len(highlights) < len(d['highlights']) or len(issues) < len(d['issues']):
+        notes.append('已略去重复、信息不完整或无法核对的条目。')
+        d['summary'] = None
+    d['highlights'] = highlights[:5]
+    d['issues'] = sorted(issues, key=lambda i: i['priority'])[:6]
     d['limitation'] = ' '.join(notes)
     return d
 
@@ -183,10 +220,33 @@ def render(result, frames, source):
                 f'<figcaption>{esc(caption)}<br><small>{fid} · {t:.2f} 秒</small></figcaption></figure>')
 
     def line(label, value):
-        return f'<p><b>{label}</b>　{esc(value)}</p>' if value else ''
+        prefix = f'<b>{esc(label)}</b>　' if label else ''
+        return f'<p>{prefix}{esc(value)}</p>' if value else ''
 
     count = f"AI 估计 · {d['count']} 次" if d['count'] is not None else '次数待确认'
-    pair = ''.join(figure(e['frameId'], e['caption']) for e in d['evidence'])
+    def pictures(card):
+        return '<section>' + ''.join(figure(e['frameId'], e['caption'])
+                                    for e in card['evidence']) + '</section>'
+
+    cards = '<h2>值得保持</h2>' if d['highlights'] else ''
+    for i, h in enumerate(d['highlights']):
+        opened = ' open' if not d['issues'] and i == 0 else ''
+        cards += (f'<details{opened}><summary>✓　{esc(h["title"])}</summary>'
+                  f'{pictures(h)}</details>')
+    if d['issues']:
+        cards += '<h2>需要改进</h2>'
+    levels = {1: '优先改善', 2: '建议改善', 3: '进阶优化'}
+    for i, issue in enumerate(d['issues']):
+        opened = ' open' if i == 0 else ''
+        challenge = issue['challenge']
+        cards += (f'<details{opened}><summary><em>{levels[issue["priority"]]}</em>'
+                  f'{esc(issue["title"])}</summary><p>{esc(issue["description"])}</p>'
+                  f'{pictures(issue)}<aside>{line("下一组", issue["suggestion"])}</aside>'
+                  f'<details><summary>示范重点与挑战目标</summary>'
+                  f'{line("看示范时", issue["demoFocus"])}'
+                  f'{line(challenge["title"], challenge["goal"])}</details></details>')
+    if not cards:
+        cards = '<p>这段画面没有可核对的反馈卡片。</p>'
     rows = ''
     for i, rep in enumerate(d['reps'], 1):
         pics = ''.join(figure(f, c) for f, c in zip(rep, ('起点', '转折', '返回')))
@@ -207,12 +267,16 @@ h1{{font-size:26px;margin:20px 0 0}}h2{{font-size:19px;margin:8px 0 16px}}
 section{{display:flex;gap:12px;flex-wrap:wrap}}figure{{flex:1 1 27%;margin:0;text-align:center;font-size:14px}}
 img{{width:100%;border-radius:14px}}small,footer{{color:#526862;font-size:13px}}
 aside p{{background:#fff1de;padding:14px;border-radius:14px}}details,footer{{border-top:1px solid #ddebe6;padding-top:14px;margin-top:16px}}
-summary{{cursor:pointer;font-weight:bold}}</style><main>
+summary{{cursor:pointer;font-weight:bold}}summary+section{{margin-top:12px}}
+h2{{margin:24px 0 6px;color:#10755f}}em{{font:600 13px system-ui;color:#864421;background:#fff1de;padding:4px 8px;border-radius:9px;margin-right:8px}}
+figure:only-child{{max-width:270px;margin:auto}}details[open]>summary{{color:#12765e}}</style><main>
 <header>FitCoach　/　单组复盘<span>{count}</span></header>
-<h1>{esc(d['action'] or '动作待确认')}</h1><small>{esc(d['basis'] or '')}</small>
-<h2>{esc(d['observation'] or '')}</h2><section>{pair}</section>
-{line('AI 推断', d['inference'])}<aside>{line('下一组试试', d['nextSet'])}</aside>
-{line('画面局限', d['limitation'])}{line('需要确认', d['question'])}{rows}
+<h1>{esc(d['action'] or '动作待确认')}</h1>
+{line('', d['summary']) if d['summary'] else ''}
+{cards}
+{line('需要确认', d['question'])}
+<details><summary>识别依据与画面局限</summary>
+{line('识别依据', d['basis'])}{line('画面局限', d['limitation'])}{rows}</details>
 <footer>{esc(source)}<br>共 {len(frames)} 张采样图 · 时间以首帧为零点</footer></main></html>"""
 
 
@@ -242,7 +306,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     start = time.monotonic()
     result, model, usage = analyze(body)
-    record = dict(provider='Bailian' if WORKSPACE else 'DeepSeek', requested=MODEL, returned=model, fps=args.fps, images=len(frames),
+    record = dict(schema='cards-v1', provider='Bailian' if WORKSPACE else 'DeepSeek', requested=MODEL, returned=model, fps=args.fps, images=len(frames),
                   elapsedSeconds=round(time.monotonic()-start, 2), usage=usage)
     print(json.dumps(record, ensure_ascii=False))
     page = render(result, frames, f"{'阿里云百炼' if WORKSPACE else 'DeepSeek'} · 接口返回 {model or '版本未知'} · "

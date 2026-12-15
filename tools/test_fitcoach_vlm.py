@@ -15,9 +15,15 @@ class ReportTest(unittest.TestCase):
         self.frames = {f'F{i:03}': (i / 3, bytes([i])) for i in range(1, 7)}
         self.answer = dict(action='动作', basis='依据', count=2, partial=[],
                            reps=[['F001','F002','F003'], ['F004','F005','F006']],
-                           observation='观察', inference='推断', nextSet='建议',
-                           evidence=[dict(frameId=f, caption=f) for f in ['F002','F005']],
-                           question=None, limitation=None)
+                           summary='总评', highlights=[dict(title='亮点', evidence=[
+                               dict(frameId=f, caption=f) for f in ['F002','F005']])],
+                           issues=[self.issue(1)], question=None, limitation=None)
+
+    def issue(self, index, priority=1):
+        return dict(id=str(index), title=f'问题{index}', priority=priority,
+                    description='看见什么', suggestion='怎么练', demoFocus='示范重点',
+                    challenge=dict(title='目标', goal='下一次核对'),
+                    evidence=[dict(frameId='F002', caption='转折')])
 
     def test_count_conflict_keeps_local_reps(self):
         data = app.validate(dict(self.answer, count=8), self.frames)
@@ -32,15 +38,52 @@ class ReportTest(unittest.TestCase):
 
     def test_missing_or_reversed_evidence(self):
         for fid in ('F001', 'F007'):
-            self.answer['evidence'][1]['frameId'] = fid
+            self.answer['highlights'][0]['evidence'][1]['frameId'] = fid
             data = app.validate(self.answer, self.frames)
-            for key in ('observation', 'inference', 'nextSet', 'evidence'):
-                self.assertFalse(data[key])
+            self.assertFalse(data['highlights'])
+            self.assertEqual(len(data['issues']), 1)
+            self.assertIsNone(data['summary'])
 
     def test_unknown_action(self):
         data = app.validate(dict(self.answer, action=None), self.frames)
-        self.assertTrue(data['observation'])
-        self.assertIsNone(data['nextSet'])
+        self.assertTrue(data['highlights'])
+        self.assertFalse(data['issues'])
+
+    def test_limits_and_sort_before_limit(self):
+        highlights = [dict(self.answer['highlights'][0], title=str(i)) for i in range(7)]
+        issues = [self.issue(i, 3) for i in range(7)] + [self.issue(8), self.issue(9, 2)]
+        data = app.validate(dict(self.answer, highlights=highlights, issues=issues), self.frames)
+        self.assertEqual(len(data['highlights']), 5)
+        self.assertEqual([item['id'] for item in data['issues']], ['8','9','0','1','2','3'])
+
+    def test_isolate_bad_cards(self):
+        bad = [None, self.issue(2, True), self.issue(3, 4), dict(self.issue(4), challenge={}),
+               dict(self.issue(5), evidence=[]), dict(self.issue(6), evidence=[
+                   dict(frameId='F009', caption='超出')]), dict(self.issue(7), evidence=[
+                   dict(frameId=f'F00{i}', caption='图') for i in range(1,5)])]
+        issues = bad + [self.issue(1), self.issue(1), dict(self.issue(8), title='问题1')]
+        data = app.validate(dict(self.answer, issues=issues), self.frames)
+        self.assertEqual(data['issues'], [self.issue(1)])
+
+    def test_default_open_and_escape(self):
+        issue = self.issue(2, 2)
+        issue['challenge']['title'] = '<script>'
+        page = app.render(dict(self.answer, issues=[issue, self.issue(1)]), self.frames, 'test')
+        self.assertEqual(page.count('<details open>'), 1)
+        self.assertLess(page.index('问题1'), page.index('问题2'))
+        self.assertNotIn('<script>', page)
+        self.assertIn('&lt;script&gt;', page)
+
+    def test_no_issue_no_challenge(self):
+        page = app.render(dict(self.answer, issues=[]), self.frames, 'test')
+        self.assertIn('<details open><summary>✓', page)
+        self.assertNotIn('挑战', page)
+        self.assertNotIn('需要改进', page)
+
+    def test_empty_is_not_a_passing_grade(self):
+        page = app.render(dict(self.answer, issues=[], highlights=[]), self.frames, 'test')
+        self.assertIn('没有可核对', page)
+        self.assertNotIn('挑战', page)
 
     def test_escape(self):
         page = app.render(dict(self.answer, action='<script>'), self.frames, 'test')
