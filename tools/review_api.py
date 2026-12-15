@@ -1,0 +1,68 @@
+"""Loopback adapter for the WeChat developer tools. Only use trusted local clips."""
+import base64
+import json
+import subprocess
+import tempfile
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from threading import Lock
+
+import uvicorn
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+import fitcoach_vlm as vlm
+
+app = FastAPI(docs_url=None, redoc_url=None)
+busy = Lock()
+
+
+def check_duration(path):
+    probe = subprocess.check_output([
+        'ffprobe', '-v', 'error', '-protocol_whitelist', 'file', '-f', 'mov',
+        '-select_streams', 'v:0', '-show_entries', 'format=duration:stream=duration',
+        '-of', 'json', str(path)], timeout=15)
+    info = json.loads(probe)
+    for track in (info['format'], info['streams'][0]):
+        seconds = Decimal(track['duration'])
+        if not seconds.is_finite() or seconds <= 0:
+            raise ValueError()
+        if seconds > 10:
+            raise HTTPException(422, '请手动裁剪到 10 秒以内，尚未发送给模型。')
+
+
+@app.post('/review')
+def review(video: UploadFile = File(...), hint: str = Form(''), x_review: str = Header('')):
+    if x_review != 'confirm':
+        raise HTTPException(403, '请确认发送画面。')
+    if not busy.acquire(False):
+        raise HTTPException(409, '上一段仍在分析，请稍后再试。')
+    try:
+        try:
+            hint = vlm.normalize_hint(hint)
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / 'clip.mp4'
+                raw = video.file.read(64 * 1024**2 + 1)
+                if len(raw) > 64 * 1024**2:
+                    raise HTTPException(413, '视频超过 64 MB，请压缩后重试。')
+                path.write_bytes(raw)
+                check_duration(path)
+                frames = vlm.sample(path, 3)
+        except (OSError, subprocess.SubprocessError, ValueError, InvalidOperation, LookupError):
+            raise HTTPException(422, '请检查动作名称，使用可播放的 MP4 或 MOV 短片，并确认已安装 FFmpeg。')
+
+        try:
+            answer, _, _ = vlm.analyze(vlm.payload(frames, action_hint=hint))
+            data = vlm.validate(answer, frames, hint)
+            check = data.get('hintCheck')
+            if check and check['status'] != 'match':
+                check['reason'] = ''
+            return dict(report=data, hint=hint, frames={
+                fid: dict(time=round(t, 2), jpg=base64.b64encode(raw).decode())
+                for fid, (t, raw) in frames.items()})
+        except (OSError, LookupError, ValueError, TypeError, EOFError):
+            raise HTTPException(502, '分析未完成，请检查模型配置和网络后手动重试。')
+    finally:
+        busy.release()
+
+
+if __name__ == '__main__':
+    uvicorn.run(app, host='127.0.0.1', port=8101)
