@@ -1,0 +1,15 @@
+.body {line-height:1.65;font-size:28rpx;word-break:break-all;padding-bottom:80rpx}
+.intro {background:linear-gradient(145deg,#cef3e4,#edf9ed);border-radius:36rpx;padding:36rpx}
+.pill,.priority {display:inline-block;background:#fff;color:#07685a;padding:5rpx 18rpx;border-radius:24rpx;font-size:24rpx;font-weight:600}
+.priority,.advice {background:#fff3df;color:#82461d}
+.advice {padding:24rpx;border-radius:22rpx;margin:20rpx 0}
+.verify {border-top:1rpx solid #bddfce;margin-top:24rpx;padding-top:24rpx}
+.fold,.strong {font-weight:700;font-size:30rpx}
+.fold {display:flex;align-items:center;justify-content:space-between;min-height:72rpx;gap:16rpx}
+.fold text {flex:none;color:#12705d;font-size:24rpx}
+.photos {display:flex;gap:12rpx;margin:20rpx 0;justify-content:center;flex-wrap:wrap}
+.shot {flex:1 1 28%;max-width:460rpx;min-width:0;text-align:center;font-size:24rpx}
+.shot image {width:100%;border-radius:18rpx;display:block;margin-bottom:10rpx}
+.card {margin:18rpx 0;padding:22rpx 28rpx}
+.overlay {position:fixed;inset:0;z-index:100;background:#101718ee}
+.overlay image {width:100%;height:100%}

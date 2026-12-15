@@ -1,3 +1,4 @@
+const reviews = require("../../utils/reviews");
 const history = require("../../utils/history");
 
 Page({
@@ -9,6 +10,7 @@ Page({
   },
 
   onShow() {
+    this.setData({reviews: reviews.list()});
     const all = history.records();
     const groups = [];
     all.forEach(x => {

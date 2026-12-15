@@ -1,6 +1,15 @@
 <import src="../../tabs.wxml"/>
 <view class="body with-tabs" wx:if="{{!action}}">
   <view class="h1">训练记录</view>
+  <block wx:if="{{reviews.length}}">
+    <view class="h2">单组复盘 · 本机最近 10 份</view>
+    <view class="card">
+      <navigator class="item" wx:for="{{reviews}}" wx:key="id" url="/pages/review/review?id={{item.id}}">
+        <image class="glyph" src="/assets/book-on.svg"/>
+        <view class="grow"><text class="b">{{item.title}}</text><text class="small">{{item.date}} · {{item.label}}</text></view>›
+      </navigator>
+    </view>
+  </block>
   <block wx:if="{{recent.length}}">
     <view class="h2">最近的报告</view>
     <view class="card">
@@ -18,8 +27,9 @@
       </navigator>
     </view>
   </block>
-  <navigator wx:else class="card" open-type="reLaunch" url="/pages/index/index">还没有训练记录，去分析第一段视频 ›</navigator>
-  <view class="link" bindtap="editApiBase">接口设置</view>
+  <navigator wx:elif="{{!reviews.length}}" class="card" open-type="reLaunch" url="/pages/index/index">还没有训练记录，去分析第一段视频 ›</navigator>
+  <navigator class="link" url="/pages/legacy/legacy">旧版动作分析与对比 ›</navigator>
+  <view class="link" bindtap="editApiBase">旧版接口设置</view>
   <navigator class="link" url="/pages/compare/compare">上传两段视频对比</navigator>
   <template is="tabs" data="{{active:'records'}}"/>
 </view>
