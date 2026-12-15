@@ -44,3 +44,8 @@ analysis/
 web/public/wasm/
 web/public/models/
 __pycache__/
+
+# Local model credentials
+.env
+.env.*
+!.env.example
