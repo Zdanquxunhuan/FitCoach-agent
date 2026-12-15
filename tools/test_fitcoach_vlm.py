@@ -175,3 +175,50 @@ class ReportTest(unittest.TestCase):
         for body in (full, short):
             body['messages'][0]['content'].pop(0)
         self.assertEqual(full, short)
+
+    def test_blank_hint_preserves_automatic_request(self):
+        for compact in (False, True):
+            self.assertEqual(app.payload(self.frames, compact=compact),
+                             app.payload(self.frames, compact=compact, action_hint='  '))
+            parts = json.loads(app.payload(self.frames, compact=compact,
+                                           action_hint='  动作"一  '))['messages'][0]['content']
+            self.assertEqual(json.loads(parts[-1]['text']), {'actionHint': '动作"一'})
+            self.assertIn('hintCheck', parts[0]['text'])
+            self.assertEqual(len(parts), 2 * len(self.frames) + 2)
+
+    def test_invalid_hint(self):
+        for value in ('a' * 61, '多行\n文字'):
+            with self.assertRaises(ValueError):
+                app.payload(self.frames, action_hint=value)
+
+    def test_hint_match_keeps_feedback(self):
+        check = dict(status='match', reason='动作轨迹相符', frameIds=['F001','F002'])
+        answer = dict(self.answer, hintCheck=check)
+        page = app.render(answer, self.frames, 'test', action_hint='<别名>')
+        self.assertIn('&lt;别名&gt;', page)
+        self.assertIn('与画面相符', page)
+        self.assertIn('问题1', page)
+        self.assertNotIn('hintCheck', app.validate(answer, self.frames))
+
+    def test_hint_mismatch_hides_unverified_alternative_and_challenge(self):
+        check = dict(status='mismatch', reason='不同', frameIds=['F001','F003'])
+        answer = dict(self.answer, hintCheck=check)
+        data = app.validate(answer, self.frames, '其他动作')
+        self.assertIsNone(data['action'])
+        self.assertIsNone(data['basis'])
+        self.assertIn('动作待确认', app.render(answer, self.frames, 'test', '其他动作'))
+        self.assertEqual(data['hintCheck']['status'], 'mismatch')
+        self.assertFalse(data['issues'])
+        self.assertFalse(data['summary'])
+        self.assertTrue(answer['issues'])
+
+    def test_hint_check_fails_closed(self):
+        valid = dict(status='match', reason='依据', frameIds=['F001','F003'])
+        for check in (None, {}, dict(valid, status='unknown'), dict(valid, status='uncertain'),
+                      dict(valid, status='mismatch'), dict(valid, frameIds=['F003','F001']),
+                      dict(valid, frameIds=['F004','F099']), dict(valid, reason='')):
+            data = app.validate(dict(self.answer, hintCheck=check), self.frames, '动作')
+            self.assertEqual(data['hintCheck']['status'], 'uncertain')
+            self.assertIsNone(data['action'])
+            self.assertFalse(data['issues'])
+            self.assertEqual(data['count'], 2)
