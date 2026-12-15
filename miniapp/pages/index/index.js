@@ -8,35 +8,54 @@ Page({
     wx.chooseMedia({
       count: 1, mediaType: ["video"], maxDuration: 10,
       sourceType: ["album", "camera"], sizeType: ["original"],
-      success: res => this.inspect(res.tempFiles[0].tempFilePath),
+      success: ({ tempFiles: [file] }) => this.inspect(file.tempFilePath, file.duration),
       fail: e => {
         if (!/cancel/.test(e.errMsg)) this.setData({ error: "无法选择视频，请检查相册或相机权限。" });
       }
     });
   },
 
-  inspect(path) {
-    this.setData({ path: "", longPath: "", hint: "", error: "", busy: true, status: "正在读取视频…" });
+  inspect(path, selectedDuration) {
+    this.setData({ path: "", longPath: "", hint: "", duration: "", error: "", busy: true, status: "正在读取视频…" });
+    const fallback = err => {
+      console.warn("[FitCoach] getVideoInfo", err && err.errMsg || "未获取有效时长");
+      this.preview(path, selectedDuration);
+    };
+    if (!wx.getVideoInfo) return fallback();
     wx.getVideoInfo({
       src: path,
       success: info => {
-        const duration = Number(info.duration);
-        if (!(duration > 0)) return this.fail("无法读取视频时长，请重新选择。");
-        if (duration > 10) {
-          this.setData({ busy: false, longPath: path, status: "", error: "视频超过 10 秒，请手动选取连续片段。" });
-          return;
-        }
-        this.setData({ busy: false, status: "", path, duration: duration.toFixed(2) });
+        const seconds = Number(info.duration);
+        if (Number.isFinite(seconds) && seconds > 0) this.preview(path, seconds);
+        else fallback();
       },
-      fail: () => this.fail("无法打开视频，请换一段 MP4 或 MOV。")
+      fail: fallback
     });
+  },
+
+  preview(path, seconds) {
+    const duration = Number(seconds);
+    if (Number.isFinite(duration) && duration > 10) {
+      this.setData({ path: "", busy: false, longPath: path, status: "", error: "视频超过 10 秒，请手动选取连续片段。" });
+      return;
+    }
+    // Some clients return no duration. The local service checks again before inference.
+    const label = Number.isFinite(duration) && duration > 0 ? duration.toFixed(2) : "";
+    this.setData({ busy: false, status: "", path, duration: label });
+  },
+
+  metadata(e) {
+    const path = e.currentTarget.dataset.path;
+    if (this.data.busy || !path || path !== this.data.path) return;
+    const seconds = Number(e.detail.duration);
+    if (Number.isFinite(seconds) && seconds > 0) this.preview(path, seconds);
   },
 
   trim() {
     if (!wx.openVideoEditor) return this.fail("请在相册裁剪到 10 秒以内再选择。");
     wx.openVideoEditor({
       filePath: this.data.longPath,
-      success: res => this.inspect(res.tempFilePath),
+      success: res => this.inspect(res.tempFilePath, res.duration),
       fail: () => this.setData({ error: "也可以在相册裁剪到 10 秒以内再选择。" })
     });
   },
