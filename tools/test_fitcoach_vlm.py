@@ -25,6 +25,40 @@ class ReportTest(unittest.TestCase):
                     challenge=dict(title='目标', goal='下一次核对'),
                     evidence=[dict(frameId='F002', caption='转折')])
 
+    def coach(self):
+        return dict(self.answer, overallScore=100,
+                    ratings=[dict(name=name, score=score, reason='依据', frameIds=['F002','F005'])
+                             for name, score in zip(app.DIMENSIONS, [9,9,8,8,8,9])],
+                    profile=dict(primary='<背部>'), tempo=dict(outName='下压', backName='回放'),
+                    learning=dict(cue='慢慢放回', routine=[{}, dict(exercise='下压', sets='2', reps='12')]))
+
+    def test_coaching_template(self):
+        data = app.validate(self.coach(), self.frames)
+        self.assertEqual(data['overallScore'], 85)
+        self.assertEqual([r['actual'] for r in data['tempo']],
+                         ['约 0.3 秒', '未单独计时', '约 0.3 秒', '约 0.7 秒'])
+        self.assertEqual(len(data['learning']['routine']), 1)
+        page = app.render(self.coach(), self.frames, 'test')
+        for phrase in ('85 / 100', '&lt;背部&gt;', '动作节奏', '慢慢放回'):
+            self.assertIn(phrase, page)
+
+    def test_coaching_incomplete(self):
+        for bad in [dict(score=True), dict(score=11), dict(frameIds=['F001','F999']),
+                    dict(frameIds=['F001','F002']), dict(frameIds=['F005','F002'])]:
+            answer = self.coach()
+            answer['ratings'][-1].update(bad)
+            data = app.validate(answer, self.frames)
+            self.assertNotIn('overallScore', data)
+            self.assertIsNone(data['ratings'][-1]['score'])
+        data = app.validate(dict(self.coach(), count=1), self.frames)
+        self.assertNotIn('overallScore', data)
+        self.assertNotIn('tempo', data)
+
+    def test_coaching_blocked(self):
+        data = app.validate(self.coach(), self.frames, '其他动作')
+        for field in ('ratings', 'overallScore', 'learning', 'tempo', 'profile'):
+            self.assertNotIn(field, data)
+
     def test_count_conflict_keeps_local_reps(self):
         data = app.validate(dict(self.answer, count=8), self.frames)
         self.assertIsNone(data['count'])
@@ -49,15 +83,56 @@ class ReportTest(unittest.TestCase):
         self.assertTrue(data['highlights'])
         self.assertFalse(data['issues'])
 
-    def test_limits_and_sort_before_limit(self):
+    def test_keep_all_valid_cards_in_priority_order(self):
         highlights = [dict(self.answer['highlights'][0], title=str(i)) for i in range(7)]
         issues = [self.issue(i, 3) for i in range(7)] + [self.issue(8), self.issue(9, 2)]
         data = app.validate(dict(self.answer, highlights=highlights, issues=issues), self.frames)
-        self.assertEqual(len(data['highlights']), 5)
-        self.assertEqual([item['id'] for item in data['issues']], ['8','9','0','1','2','3'])
+        self.assertEqual([h['title'] for h in data['highlights']], [str(i) for i in range(7)])
+        self.assertEqual([item['id'] for item in data['issues']], ['8','9','0','1','2','3','4','5','6'])
+
+    def test_focus_requires_valid_evidence_and_priority(self):
+        answer = dict(self.answer, issues=[self.issue(1), self.issue(2), self.issue(3, 2),
+                                           dict(self.issue(4), evidence=[])])
+        for value, expected in [('2','2'), ('3','1'), ('4','1'), ('invalid','1')]:
+            self.assertEqual(app.validate(dict(answer, focusId=value), self.frames)['focusId'], expected)
+        self.assertNotIn('focusId', app.validate(dict(answer, focusId='2'), self.frames, '其他动作'))
+
+    def test_drills_are_optional_and_evidence_backed(self):
+        drills = [dict(id=f'd{i}', title=f'练习{i}', description='换向快', suggestion='慢放',
+                       evidence=self.issue(1)['evidence']) for i in range(5)]
+        answer = dict(self.answer, issues=[], drills=drills+[drills[0], {}, None,
+                      dict(drills[0], id='invalid', title='缺图', evidence=[])])
+        data = app.validate(answer, self.frames)
+        self.assertNotIn('drills', data)
+        self.assertEqual([item['priority'] for item in data['issues']], [3]*5)
+        page = app.render(answer, self.frames, 'test')
+        self.assertIn('可选练法', page)
+        self.assertNotIn('示范重点', page)
+        self.assertFalse(app.validate(answer, self.frames, '其他动作')['issues'])
+
+    def test_keep_full_training_example(self):
+        answer = self.coach()
+        routine = [dict(exercise=str(i), sets='2', reps='10') for i in range(6)]
+        answer['learning']['routine'] = routine
+        self.assertEqual(app.validate(answer, self.frames)['learning']['routine'], routine)
+
+    def test_missing_challenge_keeps_feedback(self):
+        for challenge in (None, {}, {'goal': '缺标题'}):
+            issue = self.issue(1)
+            if challenge is None:
+                del issue['challenge']
+            else:
+                issue['challenge'] = challenge
+            answer = dict(self.answer, issues=[issue])
+            data = app.validate(answer, self.frames)
+            self.assertEqual(data['summary'], '总评')
+            self.assertIsNone(data['issues'][0]['challenge'])
+            page = app.render(answer, self.frames, 'test')
+            self.assertIn('怎么练', page)
+            self.assertNotIn('挑战目标', page)
 
     def test_isolate_bad_cards(self):
-        bad = [None, self.issue(2, True), self.issue(3, 4), dict(self.issue(4), challenge={}),
+        bad = [None, self.issue(2, True), self.issue(3, 4), dict(self.issue(4), suggestion=''),
                dict(self.issue(5), evidence=[]), dict(self.issue(6), evidence=[
                    dict(frameId='F009', caption='超出')]), dict(self.issue(7), evidence=[
                    dict(frameId=f'F00{i}', caption='图') for i in range(1,5)])]
@@ -78,7 +153,7 @@ class ReportTest(unittest.TestCase):
         page = app.render(dict(self.answer, issues=[]), self.frames, 'test')
         self.assertIn('<details open><summary>✓', page)
         self.assertNotIn('挑战', page)
-        self.assertNotIn('需要改进', page)
+        self.assertNotIn('可以优化的细节', page)
 
     def test_empty_is_not_a_passing_grade(self):
         page = app.render(dict(self.answer, issues=[], highlights=[]), self.frames, 'test')
@@ -168,6 +243,8 @@ class ReportTest(unittest.TestCase):
             for key in (*self.answer, *self.issue(1), 'frameId', 'caption', 'goal'):
                 self.assertIn(key, prompt)
             self.assertNotIn('坐姿划船', prompt)
+            self.assertIn('不限条数', prompt)
+            self.assertNotRegex(prompt, r'最多[三3]|0～3 项')
 
     def test_compact_is_opt_in_and_keeps_images(self):
         full = json.loads(app.payload(self.frames))
@@ -177,6 +254,17 @@ class ReportTest(unittest.TestCase):
         for body in (full, short):
             body['messages'][0]['content'].pop(0)
         self.assertEqual(full, short)
+
+    def test_identification_precedes_coaching_without_hint(self):
+        for compact in (False, True):
+            content = json.loads(app.payload(self.frames, compact=compact))['messages'][0]['content']
+            instructions = content[0]['text']
+            self.assertLess(instructions.index(app.IDENTIFY), instructions.index(app.COACH))
+            self.assertEqual(instructions.count(app.IDENTIFY), 1)
+            self.assertNotIn('actionHint', instructions)
+            self.assertEqual(len(content), 1 + 2 * len(self.frames))
+            for frame, part in zip(self.frames, content[1::2]):
+                self.assertEqual(part['text'], f'{frame} {self.frames[frame][0]:.3f}s')
 
     def test_blank_hint_preserves_automatic_request(self):
         for compact in (False, True):
