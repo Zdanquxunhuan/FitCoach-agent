@@ -35,7 +35,7 @@
     <view class="rating" wx:for="{{ratings}}" wx:key="name">
       <view class="row">
         <text class="strong">{{item.name}}</text>
-        <view wx:if="{{item.score !== null}}" class="track"><view style="width:{{item.score * 10}}%"></view></view>
+        <view wx:if="{{item.score !== null}}" class="track"><view class="score-fill" style="width:{{item.score * 10}}%"></view></view>
         <text class="mark">{{item.score === null ? '暂无法判断' : item.score + ' / 10'}}</text>
       </view>
       <view class="sub">{{item.reason}}</view>

@@ -23,8 +23,8 @@
 .score {font-size:64rpx;line-height:1;white-space:nowrap}
 .score text {font-size:24rpx;color:var(--m)}
 .rating {border-top:1rpx solid var(--line);padding-top:18rpx;margin-top:18rpx}
-.track {height:12rpx;background:#e1f1ec;border-radius:10rpx;flex:1}
-.track view {background:#159780;height:100%;border-radius:10rpx}
+.track {overflow:hidden;height:12rpx;background:#e1f1ec;border-radius:10rpx;flex:1}
+.score-fill {background:#159780;height:100%;border-radius:10rpx}
 .mark {min-width:90rpx;text-align:right;font-size:26rpx}
 .tick {margin-right:16rpx}
 .priority,.cue-head {margin:4rpx 0 14rpx}
