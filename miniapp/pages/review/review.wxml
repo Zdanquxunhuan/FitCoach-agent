@@ -32,55 +32,68 @@
     </view>
     <view class="p" wx:if="{{summary}}">{{summary}}</view>
     <view class="small" wx:if="{{ratings.length && !hasScore}}">部分维度无法判断，暂不计算总分。</view>
-    <view class="rating" wx:for="{{ratings}}" wx:key="name">
+    <view class="rating" bindtap="toggle" data-key="r{{index}}" wx:for="{{ratings}}" wx:key="name">
       <view class="row">
         <text class="strong">{{item.name}}</text>
         <view wx:if="{{item.score !== null}}" class="track"><view class="score-fill" style="width:{{item.score * 10}}%"></view></view>
         <text class="mark">{{item.score === null ? '暂无法判断' : item.score + ' / 10'}}</text>
+        <text class="arrow">{{opened['r'+index]?'−':'＋'}}</text>
       </view>
-      <view class="sub">{{item.reason}}</view>
+      <view wx:if="{{opened['r'+index]}}" class="sub">{{item.reason}}</view>
     </view>
   </view>
-  <view class="h2" wx:if="{{good.length}}">做得好的地方</view>
-  <view class="card" wx:for="{{good}}" wx:key="title">
-    <view class="strong"><text class="tick">✓</text>{{item.title}}</view>
-    <view wx:if="{{item.description}}" class="p">{{item.description}}</view>
-    <view class="fold" bindtap="toggle" data-key="h{{index}}"><text>{{opened['h'+index]?'收起画面':'查看依据'}} · {{item.times}}</text></view>
-    <template wx:if="{{opened['h'+index]}}" is="photos" data="{{photos:item.photos,sources:sources}}"/>
+  <view class="focus" wx:if="{{focus}}">
+    <view class="eyebrow">本次重点</view>
+    <view class="h3">{{focus}}</view>
   </view>
-  <view class="h2" wx:if="{{issues.length || tempo.length}}">可以优化的细节</view>
-  <view class="card" wx:for="{{issues}}" wx:key="id">
-    <text class="{{item.priority === 3 ? 'pill' : 'priority'}}">{{item.level}}</text>
-    <view class="h3">{{item.title}}</view>
-    <view class="p">{{item.description}}</view>
-    <view class="advice"><view class="strong">下一组试试</view>{{item.suggestion}}</view>
-    <view class="fold" bindtap="toggle" data-key="i{{index}}">关键帧 · {{item.times}}<text>{{opened['i'+index]?'收起':'查看画面'}}</text></view>
-    <template wx:if="{{opened['i'+index]}}" is="photos" data="{{photos:item.photos,sources:sources}}"/>
-    <view wx:if="{{item.demoFocus}}" class="fold" bindtap="toggle" data-key="g{{index}}">示范重点{{item.challenge?'与挑战目标':''}}<text>{{opened['g'+index]?'收起':'展开'}}</text></view>
-    <block wx:if="{{opened['g'+index]}}">{{item.demoFocus}}<block wx:if="{{item.challenge}}"><view class="strong">{{item.challenge.title}}</view>{{item.challenge.goal}}</block></block>
+  <view class="card deck" wx:for="{{decks}}" wx:key="key">
+    <view class="row deck-head">
+      <text class="eyebrow">{{item.name}}</text>
+      <text class="counter" wx:if="{{item.total > 1}}">{{item.index + 1}} / {{item.total}}</text>
+    </view>
+    <view class="slide {{item.key}}" data-key="{{item.key}}" bindtouchstart="startSwipe" bindtouchend="endSwipe" bindtouchcancel="cancelSwipe">
+      <view class="h3"><text class="tick" wx:if="{{item.key === 'good'}}">✓</text>{{item.card.title}}</view>
+      <view wx:if="{{item.card.description}}" class="detail">{{item.card.description}}</view>
+      <view class="try" wx:if="{{item.card.suggestion}}">
+        <text class="tag">{{item.card.level}}</text>{{item.card.suggestion}}
+      </view>
+    </view>
+    <view class="pager">
+      <button class="turn" wx:if="{{item.total > 1}}" bindtap="turn" data-key="{{item.key}}" data-step="-1">‹ 上一个</button>
+      <button class="proof" bindtap="showEvidence" data-key="{{item.key}}">查看关键帧</button>
+      <button class="turn next" wx:if="{{item.total > 1}}" bindtap="turn" data-key="{{item.key}}" data-step="1">下一个 ›</button>
+    </view>
+    <view class="dots" wx:if="{{item.total > 1 && item.dots.length}}">
+      <view wx:for="{{item.dots}}" wx:for-item="n" wx:key="*this" class="dot {{n === item.index ? 'active' : ''}}"></view>
+    </view>
+  </view>
+  <view wx:if="{{learning && learning.cue}}" class="card dark">
+    <view class="cue-head">发力口诀</view><view class="h3">{{learning.cue}}</view>
   </view>
   <view class="card" wx:if="{{tempo.length}}">
-    <view class="h3">动作节奏</view>
+    <view class="fold" bindtap="toggle" data-key="tempo">动作节奏<text>{{opened.tempo?'收起':'展开'}}</text></view>
+    <block wx:if="{{opened.tempo}}">
     <view class="grid head"><text>阶段</text><text>视频均值</text><text>建议尝试</text></view>
     <view class="grid" wx:for="{{tempo}}" wx:key="index"><text>{{item.stage}}</text><text>{{item.actual}}</text><text>{{item.target}}</text></view>
     <view class="small">按 {{reps.length}} 次完整往返的抽帧时间估算，包含转折时间。建议节奏仅供练习参考。</view>
+    </block>
   </view>
-  <block wx:if="{{learning}}">
-    <view class="h2">如果你想学这个动作</view>
-    <view class="card">
+  <view class="card" wx:if="{{learning && (learning.placement || learning.effort || (learning.routine && learning.routine.length))}}">
+    <view class="fold" bindtap="toggle" data-key="plan">训练安排参考<text>{{opened.plan?'收起':'展开'}}</text></view>
+    <block wx:if="{{opened.plan}}">
       <view wx:if="{{learning.placement}}">{{learning.placement}}</view>
       <block wx:if="{{learning.routine && learning.routine.length}}">
         <view class="grid head"><text>训练示例</text><text>组数</text><text>每组次数</text></view>
         <view class="grid" wx:for="{{learning.routine}}" wx:key="index"><text>{{index+1}}. {{item.exercise}}</text><text>{{item.sets}}</text><text>{{item.reps}}</text></view>
       </block>
       <view wx:if="{{learning.effort}}" class="p">{{learning.effort}}</view>
-    </view>
-    <view wx:if="{{learning.cue}}" class="card dark"><view class="cue-head">发力口诀</view><view class="h3">{{learning.cue}}</view></view>
-  </block>
+    </block>
+  </view>
   <view wx:if="{{question}}" class="advice">{{question}}</view>
-  <view class="card" wx:if="{{basis || reps.length || parts.length}}">
-    <view class="fold" bindtap="toggle" data-key="more">识别与计数依据<text>{{opened.more?'收起':'展开'}}</text></view>
+  <view class="card" wx:if="{{limitation || basis || reps.length || parts.length}}">
+    <view class="fold" bindtap="toggle" data-key="more">本次分析说明<text>{{opened.more?'收起':'展开'}}</text></view>
     <block wx:if="{{opened.more}}">
+      <view class="small" wx:if="{{limitation}}">{{limitation}}</view>
       <view wx:if="{{basis}}">{{basis}}</view>
       <view wx:if="{{reps.length || parts.length}}" class="fold" bindtap="toggle" data-key="count">计数依据<text>{{opened.count?'收起':'展开'}}</text></view>
       <block wx:if="{{opened.count}}">
@@ -89,7 +102,16 @@
       </block>
     </block>
   </view>
-  <view class="small" wx:if="{{limitation}}">画面局限 · {{limitation}}</view>
+  <view wx:if="{{panel}}" class="shade" bindtap="dismiss">
+    <scroll-view scroll-y="{{true}}" class="sheet" catchtap="noop">
+      <view class="sheet-inner">
+        <view class="row"><view class="h3">{{panel.title}}</view><button class="dismiss" bindtap="dismiss">关闭</button></view>
+        <template is="photos" data="{{photos:panel.photos,sources:sources}}"/>
+        <view wx:if="{{panel.demoFocus}}" class="small">示范重点 · {{panel.demoFocus}}</view>
+        <view wx:if="{{panel.challenge}}" class="p">{{panel.challenge.title}} · {{panel.challenge.goal}}</view>
+      </view>
+    </scroll-view>
+  </view>
   <button class="btn" bindtap="back">返回</button>
   <view wx:if="{{enlarged}}" class="overlay" bindtap="close"><image mode="aspectFit" src="{{enlarged}}"/></view>
 </view>

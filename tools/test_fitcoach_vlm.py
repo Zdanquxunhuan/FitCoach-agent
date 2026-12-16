@@ -90,6 +90,13 @@ class ReportTest(unittest.TestCase):
         self.assertEqual([h['title'] for h in data['highlights']], [str(i) for i in range(7)])
         self.assertEqual([item['id'] for item in data['issues']], ['8','9','0','1','2','3','4','5','6'])
 
+    def test_focus_requires_valid_evidence_and_priority(self):
+        answer = dict(self.answer, issues=[self.issue(1), self.issue(2), self.issue(3, 2),
+                                           dict(self.issue(4), evidence=[])])
+        for value, expected in [('2','2'), ('3','1'), ('4','1'), ('invalid','1')]:
+            self.assertEqual(app.validate(dict(answer, focusId=value), self.frames)['focusId'], expected)
+        self.assertNotIn('focusId', app.validate(dict(answer, focusId='2'), self.frames, '其他动作'))
+
     def test_drills_are_optional_and_evidence_backed(self):
         drills = [dict(id=f'd{i}', title=f'练习{i}', description='换向快', suggestion='慢放',
                        evidence=self.issue(1)['evidence']) for i in range(5)]
