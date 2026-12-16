@@ -18,6 +18,14 @@ assert.equal(page.data.sources.F001, "test.jpg");
 Object.assign(report, {overallScore:0, profile:{primary:"背阔肌"}, learning:{cue:"慢慢放回"}});
 assert.equal(load().hasScore, true);
 assert.equal(page.data.learning.cue, "慢慢放回");
+const evidence = report.highlights[0].evidence;
+report.highlights = Array.from({length:7}, (_, n) => ({title:"亮点"+n, evidence}));
+report.issues = Array.from({length:9}, (_, n) => ({
+  id:String(n), title:"建议"+n, description:"转折时", priority:3, evidence
+}));
+assert.equal(load().good.length, 7);
+assert.equal(page.data.issues.length, 9);
+assert.equal(page.data.issues[0].level, "可选练法");
 saved.temporary = true;
 assert.deepEqual(load().sources, {});
 page.zoom({currentTarget:{dataset:{id:"F001"}}});

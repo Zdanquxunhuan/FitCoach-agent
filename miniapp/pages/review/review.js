@@ -19,7 +19,7 @@ Page({
     const withTimes = text => text.replace(/F[0-9]+/g, id =>
       pictures[id] ? "（" + pictures[id].time + " 秒）" : id);
     const issues = blocked ? [] : r.issues.map(i => ({
-      ...i, description:withTimes(i.description), times:times(i), photos: evidence(i), level: ["", "优先改善", "建议改善", "进阶优化"][i.priority]
+      ...i, description:withTimes(i.description), times:times(i), photos: evidence(i), level: ["", "优先改善", "建议改善", "可选练法"][i.priority]
     }));
     const good = blocked ? [] : r.highlights.map(h => ({title:h.title, times:times(h), description:h.description || "", photos:evidence(h)}));
     const sources = {};

@@ -50,13 +50,13 @@
   </view>
   <view class="h2" wx:if="{{issues.length || tempo.length}}">可以优化的细节</view>
   <view class="card" wx:for="{{issues}}" wx:key="id">
-    <text class="priority">{{item.level}}</text>
+    <text class="{{item.priority === 3 ? 'pill' : 'priority'}}">{{item.level}}</text>
     <view class="h3">{{item.title}}</view>
     <view class="p">{{item.description}}</view>
     <view class="advice"><view class="strong">下一组试试</view>{{item.suggestion}}</view>
     <view class="fold" bindtap="toggle" data-key="i{{index}}">关键帧 · {{item.times}}<text>{{opened['i'+index]?'收起':'查看画面'}}</text></view>
     <template wx:if="{{opened['i'+index]}}" is="photos" data="{{photos:item.photos,sources:sources}}"/>
-    <view class="fold" bindtap="toggle" data-key="g{{index}}">示范重点{{item.challenge?'与挑战目标':''}}<text>{{opened['g'+index]?'收起':'展开'}}</text></view>
+    <view wx:if="{{item.demoFocus}}" class="fold" bindtap="toggle" data-key="g{{index}}">示范重点{{item.challenge?'与挑战目标':''}}<text>{{opened['g'+index]?'收起':'展开'}}</text></view>
     <block wx:if="{{opened['g'+index]}}">{{item.demoFocus}}<block wx:if="{{item.challenge}}"><view class="strong">{{item.challenge.title}}</view>{{item.challenge.goal}}</block></block>
   </view>
   <view class="card" wx:if="{{tempo.length}}">

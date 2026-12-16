@@ -83,12 +83,31 @@ class ReportTest(unittest.TestCase):
         self.assertTrue(data['highlights'])
         self.assertFalse(data['issues'])
 
-    def test_limits_and_sort_before_limit(self):
+    def test_keep_all_valid_cards_in_priority_order(self):
         highlights = [dict(self.answer['highlights'][0], title=str(i)) for i in range(7)]
         issues = [self.issue(i, 3) for i in range(7)] + [self.issue(8), self.issue(9, 2)]
         data = app.validate(dict(self.answer, highlights=highlights, issues=issues), self.frames)
-        self.assertEqual(len(data['highlights']), 3)
-        self.assertEqual([item['id'] for item in data['issues']], ['8','9','0'])
+        self.assertEqual([h['title'] for h in data['highlights']], [str(i) for i in range(7)])
+        self.assertEqual([item['id'] for item in data['issues']], ['8','9','0','1','2','3','4','5','6'])
+
+    def test_drills_are_optional_and_evidence_backed(self):
+        drills = [dict(id=f'd{i}', title=f'练习{i}', description='换向快', suggestion='慢放',
+                       evidence=self.issue(1)['evidence']) for i in range(5)]
+        answer = dict(self.answer, issues=[], drills=drills+[drills[0], {}, None,
+                      dict(drills[0], id='invalid', title='缺图', evidence=[])])
+        data = app.validate(answer, self.frames)
+        self.assertNotIn('drills', data)
+        self.assertEqual([item['priority'] for item in data['issues']], [3]*5)
+        page = app.render(answer, self.frames, 'test')
+        self.assertIn('可选练法', page)
+        self.assertNotIn('示范重点', page)
+        self.assertFalse(app.validate(answer, self.frames, '其他动作')['issues'])
+
+    def test_keep_full_training_example(self):
+        answer = self.coach()
+        routine = [dict(exercise=str(i), sets='2', reps='10') for i in range(6)]
+        answer['learning']['routine'] = routine
+        self.assertEqual(app.validate(answer, self.frames)['learning']['routine'], routine)
 
     def test_missing_challenge_keeps_feedback(self):
         for challenge in (None, {}, {'goal': '缺标题'}):
@@ -127,7 +146,7 @@ class ReportTest(unittest.TestCase):
         page = app.render(dict(self.answer, issues=[]), self.frames, 'test')
         self.assertIn('<details open><summary>✓', page)
         self.assertNotIn('挑战', page)
-        self.assertNotIn('需要改进', page)
+        self.assertNotIn('可以优化的细节', page)
 
     def test_empty_is_not_a_passing_grade(self):
         page = app.render(dict(self.answer, issues=[], highlights=[]), self.frames, 'test')
@@ -217,6 +236,8 @@ class ReportTest(unittest.TestCase):
             for key in (*self.answer, *self.issue(1), 'frameId', 'caption', 'goal'):
                 self.assertIn(key, prompt)
             self.assertNotIn('坐姿划船', prompt)
+            self.assertIn('不限条数', prompt)
+            self.assertNotRegex(prompt, r'最多[三3]|0～3 项')
 
     def test_compact_is_opt_in_and_keeps_images(self):
         full = json.loads(app.payload(self.frames))
