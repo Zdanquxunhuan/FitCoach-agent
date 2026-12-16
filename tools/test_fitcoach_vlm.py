@@ -255,6 +255,17 @@ class ReportTest(unittest.TestCase):
             body['messages'][0]['content'].pop(0)
         self.assertEqual(full, short)
 
+    def test_identification_precedes_coaching_without_hint(self):
+        for compact in (False, True):
+            content = json.loads(app.payload(self.frames, compact=compact))['messages'][0]['content']
+            instructions = content[0]['text']
+            self.assertLess(instructions.index(app.IDENTIFY), instructions.index(app.COACH))
+            self.assertEqual(instructions.count(app.IDENTIFY), 1)
+            self.assertNotIn('actionHint', instructions)
+            self.assertEqual(len(content), 1 + 2 * len(self.frames))
+            for frame, part in zip(self.frames, content[1::2]):
+                self.assertEqual(part['text'], f'{frame} {self.frames[frame][0]:.3f}s')
+
     def test_blank_hint_preserves_automatic_request(self):
         for compact in (False, True):
             self.assertEqual(app.payload(self.frames, compact=compact),
