@@ -25,6 +25,40 @@ class ReportTest(unittest.TestCase):
                     challenge=dict(title='目标', goal='下一次核对'),
                     evidence=[dict(frameId='F002', caption='转折')])
 
+    def coach(self):
+        return dict(self.answer, overallScore=100,
+                    ratings=[dict(name=name, score=score, reason='依据', frameIds=['F002','F005'])
+                             for name, score in zip(app.DIMENSIONS, [9,9,8,8,8,9])],
+                    profile=dict(primary='<背部>'), tempo=dict(outName='下压', backName='回放'),
+                    learning=dict(cue='慢慢放回', routine=[{}, dict(exercise='下压', sets='2', reps='12')]))
+
+    def test_coaching_template(self):
+        data = app.validate(self.coach(), self.frames)
+        self.assertEqual(data['overallScore'], 85)
+        self.assertEqual([r['actual'] for r in data['tempo']],
+                         ['约 0.3 秒', '未单独计时', '约 0.3 秒', '约 0.7 秒'])
+        self.assertEqual(len(data['learning']['routine']), 1)
+        page = app.render(self.coach(), self.frames, 'test')
+        for phrase in ('85 / 100', '&lt;背部&gt;', '动作节奏', '慢慢放回'):
+            self.assertIn(phrase, page)
+
+    def test_coaching_incomplete(self):
+        for bad in [dict(score=True), dict(score=11), dict(frameIds=['F001','F999']),
+                    dict(frameIds=['F001','F002']), dict(frameIds=['F005','F002'])]:
+            answer = self.coach()
+            answer['ratings'][-1].update(bad)
+            data = app.validate(answer, self.frames)
+            self.assertNotIn('overallScore', data)
+            self.assertIsNone(data['ratings'][-1]['score'])
+        data = app.validate(dict(self.coach(), count=1), self.frames)
+        self.assertNotIn('overallScore', data)
+        self.assertNotIn('tempo', data)
+
+    def test_coaching_blocked(self):
+        data = app.validate(self.coach(), self.frames, '其他动作')
+        for field in ('ratings', 'overallScore', 'learning', 'tempo', 'profile'):
+            self.assertNotIn(field, data)
+
     def test_count_conflict_keeps_local_reps(self):
         data = app.validate(dict(self.answer, count=8), self.frames)
         self.assertIsNone(data['count'])
@@ -53,8 +87,8 @@ class ReportTest(unittest.TestCase):
         highlights = [dict(self.answer['highlights'][0], title=str(i)) for i in range(7)]
         issues = [self.issue(i, 3) for i in range(7)] + [self.issue(8), self.issue(9, 2)]
         data = app.validate(dict(self.answer, highlights=highlights, issues=issues), self.frames)
-        self.assertEqual(len(data['highlights']), 5)
-        self.assertEqual([item['id'] for item in data['issues']], ['8','9','0','1','2','3'])
+        self.assertEqual(len(data['highlights']), 3)
+        self.assertEqual([item['id'] for item in data['issues']], ['8','9','0'])
 
     def test_isolate_bad_cards(self):
         bad = [None, self.issue(2, True), self.issue(3, 4), dict(self.issue(4), challenge={}),

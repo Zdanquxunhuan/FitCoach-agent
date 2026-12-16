@@ -13,3 +13,23 @@
 .card {margin:18rpx 0;padding:22rpx 28rpx}
 .overlay {position:fixed;inset:0;z-index:100;background:#101718ee}
 .overlay image {width:100%;height:100%}
+.intro .h1 {font-size:46rpx;margin:16rpx 0 6rpx}
+.eyebrow,.primary,.tick,.mark,.score {color:#006e5e;font-weight:700}
+.eyebrow {font-size:25rpx;letter-spacing:3rpx}
+.primary {margin-top:24rpx}
+.fact {display:flex;gap:16rpx;margin-top:12rpx;font-size:26rpx}
+.fact text {width:110rpx;flex:none;color:#406761}
+.verify {margin-top:6rpx;padding-top:0}
+.score {font-size:64rpx;line-height:1;white-space:nowrap}
+.score text {font-size:24rpx;color:var(--m)}
+.rating {border-top:1rpx solid var(--line);padding-top:18rpx;margin-top:18rpx}
+.track {height:12rpx;background:#e1f1ec;border-radius:10rpx;flex:1}
+.track view {background:#159780;height:100%;border-radius:10rpx}
+.mark {min-width:90rpx;text-align:right;font-size:26rpx}
+.tick {margin-right:16rpx}
+.priority,.cue-head {margin:4rpx 0 14rpx}
+.grid {display:grid;grid-template-columns:40% 30% 30%;padding:18rpx 0;font-size:26rpx;border-bottom:1rpx solid var(--line)}
+.grid text + text {text-align:center}
+.grid text:last-child {font-weight:600;color:var(--g)}
+.grid.head {color:var(--m);margin-top:16rpx;font-weight:600}
+.btn {margin-top:36rpx}
