@@ -90,8 +90,23 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(len(data['highlights']), 3)
         self.assertEqual([item['id'] for item in data['issues']], ['8','9','0'])
 
+    def test_missing_challenge_keeps_feedback(self):
+        for challenge in (None, {}, {'goal': '缺标题'}):
+            issue = self.issue(1)
+            if challenge is None:
+                del issue['challenge']
+            else:
+                issue['challenge'] = challenge
+            answer = dict(self.answer, issues=[issue])
+            data = app.validate(answer, self.frames)
+            self.assertEqual(data['summary'], '总评')
+            self.assertIsNone(data['issues'][0]['challenge'])
+            page = app.render(answer, self.frames, 'test')
+            self.assertIn('怎么练', page)
+            self.assertNotIn('挑战目标', page)
+
     def test_isolate_bad_cards(self):
-        bad = [None, self.issue(2, True), self.issue(3, 4), dict(self.issue(4), challenge={}),
+        bad = [None, self.issue(2, True), self.issue(3, 4), dict(self.issue(4), suggestion=''),
                dict(self.issue(5), evidence=[]), dict(self.issue(6), evidence=[
                    dict(frameId='F009', caption='超出')]), dict(self.issue(7), evidence=[
                    dict(frameId=f'F00{i}', caption='图') for i in range(1,5)])]

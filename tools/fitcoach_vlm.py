@@ -348,11 +348,12 @@ def validate(d, frames, action_hint=None):
     for item in d['issues']:
         if not (d['action'] and supported(item)
                 and texts(item, 'id', 'description', 'suggestion', 'demoFocus')
-                and texts(item.get('challenge'), 'title', 'goal')
                 and type(item.get('priority')) is int and item['priority'] in (1, 2, 3)):
             continue
         if item['id'].strip() in ids or item['title'].strip() in titles:
             continue
+        if not texts(item.get('challenge'), 'title', 'goal'):
+            item = dict(item, challenge=None)
         issues.append(item)
         ids.add(item['id'].strip())
         titles.add(item['title'].strip())
@@ -404,12 +405,14 @@ def render(result, frames, source, action_hint=None):
     for i, issue in enumerate(d['issues']):
         opened = ' open' if i == 0 else ''
         challenge = issue['challenge']
+        heading = '示范重点与挑战目标' if challenge else '示范重点'
+        goal = line(challenge["title"], challenge["goal"]) if challenge else ''
         cards += (f'<details{opened}><summary><em>{levels[issue["priority"]]}</em>'
                   f'{esc(issue["title"])}</summary><p>{esc(issue["description"])}</p>'
                   f'{pictures(issue)}<aside>{line("下一组", issue["suggestion"])}</aside>'
-                  f'<details><summary>示范重点与挑战目标</summary>'
+                  f'<details><summary>{heading}</summary>'
                   f'{line("看示范时", issue["demoFocus"])}'
-                  f'{line(challenge["title"], challenge["goal"])}</details></details>')
+                  f'{goal}</details></details>')
     if check and check['status'] != 'match':
         cards = '<aside><p>请核对动作名称或换用更清晰的片段。暂不展示专项建议和挑战。</p></aside>'
     elif not cards:

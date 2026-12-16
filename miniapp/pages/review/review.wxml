@@ -56,8 +56,8 @@
     <view class="advice"><view class="strong">下一组试试</view>{{item.suggestion}}</view>
     <view class="fold" bindtap="toggle" data-key="i{{index}}">关键帧 · {{item.times}}<text>{{opened['i'+index]?'收起':'查看画面'}}</text></view>
     <template wx:if="{{opened['i'+index]}}" is="photos" data="{{photos:item.photos,sources:sources}}"/>
-    <view class="fold" bindtap="toggle" data-key="g{{index}}">示范重点与挑战目标<text>{{opened['g'+index]?'收起':'展开'}}</text></view>
-    <block wx:if="{{opened['g'+index]}}">{{item.demoFocus}}<view class="strong">{{item.challenge.title}}</view>{{item.challenge.goal}}</block>
+    <view class="fold" bindtap="toggle" data-key="g{{index}}">示范重点{{item.challenge?'与挑战目标':''}}<text>{{opened['g'+index]?'收起':'展开'}}</text></view>
+    <block wx:if="{{opened['g'+index]}}">{{item.demoFocus}}<block wx:if="{{item.challenge}}"><view class="strong">{{item.challenge.title}}</view>{{item.challenge.goal}}</block></block>
   </view>
   <view class="card" wx:if="{{tempo.length}}">
     <view class="h3">动作节奏</view>
