@@ -16,7 +16,7 @@
     <view wx:if="{{facts.length}}" class="fold" bindtap="toggle" data-key="facts">动作与训练目的<text>{{opened.facts?'收起':'展开'}}</text></view>
     <view wx:if="{{opened.facts}}" wx:for="{{facts}}" wx:key="name" class="fact"><text>{{item.name}}</text><view>{{item.value}}</view></view>
     <view wx:if="{{hint}}" class="verify">
-      <view class="fold" bindtap="toggle" data-key="verify">{{hint}} · {{verdict}}<text>{{opened.verify?'收起':'详情'}}</text></view>
+      <view class="fold" bindtap="toggle" data-key="verify"><view><view class="sub">目标 · {{hint}}</view>{{verdict}}</view><text>{{opened.verify?'收起':'详情'}}</text></view>
       <block wx:if="{{opened.verify}}">
         <view>{{reason}}</view>
         <template is="photos" data="{{photos:checks,sources:sources}}"/>

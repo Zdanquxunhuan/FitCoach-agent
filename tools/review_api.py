@@ -68,9 +68,6 @@ def review(video: UploadFile = File(...), hint: str = Form(''), x_review: str = 
         try:
             answer, _, _ = vlm.analyze(vlm.payload(frames, action_hint=hint))
             data = vlm.validate(answer, frames, hint)
-            check = data.get('hintCheck')
-            if check and check['status'] != 'match':
-                check['reason'] = ''
             return dict(report=data, hint=hint, frames={
                 fid: dict(time=round(t, 2), jpg=base64.b64encode(raw).decode())
                 for fid, (t, raw) in frames.items()})
