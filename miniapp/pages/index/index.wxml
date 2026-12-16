@@ -12,12 +12,42 @@
     </view>
   </view>
   <view wx:else class="card">
-    <video src="{{path}}" data-path="{{path}}" bindloadedmetadata="metadata" style="width:100%;height:440rpx;border-radius:24rpx" object-fit="contain"/>
+    <video src="{{path}}" data-path="{{path}}" bindloadedmetadata="metadata" style="width:100%;height:{{choosing ? 210 : 380}}rpx;border-radius:24rpx" object-fit="contain"/>
     <view class="row"><text class="small">本地预览 · {{duration ? duration + ' 秒' : '提交后由本机校验时长'}}</text><view class="link" wx:if="{{!busy}}" bindtap="pick">换一段</view></view>
-    <view class="h2">你在练什么动作？<text class="small">（选填）</text></view>
-    <input maxlength="60" disabled="{{busy}}" value="{{hint}}" bindinput="change" placeholder="例如双杠臂屈伸，留空由 AI 识别" style="padding:24rpx;background:#eff7f4;border-radius:20rpx;font-size:28rpx"/>
+    <view class="row target-title">
+      <view class="h3">你在练什么动作？</view>
+      <view wx:if="{{choosing}}" class="on" bindtap="cancelChoice">取消</view>
+      <text wx:else class="sub">选填</text>
+    </view>
+    <view wx:if="{{!choosing}}" class="choose-action" bindtap="browse">
+      <view><view class="strong-name">{{hint || 'AI 自动识别'}}</view>
+        <view class="sub">{{hint ? '按目标动作核对并分析' : '知道动作名？选一下，分析更有针对性'}}</view>
+      </view>
+      <text class="on">{{hint ? '更换' : '选动作'}} ›</text>
+    </view>
+    <block wx:if="{{choosing}}">
+      <input class="search-action" maxlength="60" value="{{query}}" bindinput="search" placeholder="搜索动作、别名，或输入其他动作"/>
+      <view class="group-tabs">
+        <view wx:for="{{groups}}" wx:key="*this" bindtap="filterGroup" data-name="{{item}}" class="group {{!query && group === item ? 'selected' : ''}}">{{item}}</view>
+      </view>
+      <view class="action-list">
+        <view wx:for="{{options}}" wx:key="*this" class="action-option" bindtap="choose" data-name="{{item}}">
+          <text>{{item}}</text><text class="on">{{item === hint ? '已选' : '›'}}</text>
+        </view>
+      </view>
+      <view wx:if="{{query}}" class="custom-action" bindtap="custom">使用输入的名称「{{query}}」</view>
+    </block>
+    <view wx:if="{{recent.length && !choosing && !busy}}">
+      <view class="small recent-title">最近练过</view>
+      <view class="recents">
+        <view wx:for="{{recent}}" wx:key="*this" class="recent {{item === hint ? 'selected' : ''}}" bindtap="choose" data-name="{{item}}">{{item}}</view>
+      </view>
+    </view>
+    <view wx:if="{{(hint || choosing) && !busy}}" class="link" bindtap="automatic">我不确定，让 AI 识别</view>
+    <block wx:if="{{!choosing}}">
     <view class="note">确认后，视频交由本机服务抽帧，画面和动作名将发给配置的云端模型。报告和截图保存在本机。</view>
     <button class="btn" disabled="{{busy}}" loading="{{busy}}" bindtap="submit">{{busy ? '分析中' : '确认发送并分析'}}</button>
+    </block>
   </view>
   <view wx:if="{{status}}" class="status">{{status}}</view>
   <view wx:if="{{error}}" class="error">{{error}}</view>

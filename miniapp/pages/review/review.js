@@ -7,7 +7,8 @@ Page({
     if (!saved) return;
     const { report: r, pictures, hint, temporary, label } = saved;
     const check = r.hintCheck;
-    const blocked = !!hint && (!check || check.status !== "match");
+    const deviation = !!hint && !!check && check.status === "technique_deviation";
+    const blocked = !!hint && !deviation && (!check || check.status !== "match");
     const profile = blocked ? {} : r.profile || {};
     const ratings = blocked ? [] : r.ratings || [];
     const score = blocked ? null : r.overallScore;
@@ -46,12 +47,12 @@ Page({
       title: blocked ? "动作待确认" : saved.title,
       summary, basis: blocked ? "" : r.basis,
       question: blocked ? "" : r.question, limitation:r.limitation,
-      verdict: blocked ? (check && check.status === "mismatch" ? "与画面不符，请核对名称" : "画面不足，请核对动作") : "与画面相符",
-      reason: !blocked && check ? check.reason : "",
+      verdict: blocked ? (check && check.status === "mismatch" ? "与画面不符，请核对名称" : "画面不足，请核对动作") : (deviation ? "动作相符，有细节可调整" : "与画面相符"),
+      reason: check ? check.reason : "",
       checks: check ? check.frameIds.map(f => picture(f, "核对画面")) : [],
       reps: r.reps.map(rep => rep.map((f,i) => picture(f, ["起点","转折","返回"][i]))),
       parts: r.partial.map(p => ({ text:p.description, photos:p.frameIds.map(f => picture(f,"残段")) })),
-      opened: { verify:blocked }
+      opened: { verify:blocked || deviation }
     });
   },
   deck(key, index) {
